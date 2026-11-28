@@ -106,8 +106,16 @@ internal class HighQualityBitmapDecoder(
      * small source being blown up to fill a large request.
      */
     private fun reductionMultiplier(srcWidth: Int, srcHeight: Int, options: Options): Double {
-        val dstWidth = (options.size.width as? Dimension.Pixels)?.px ?: srcWidth
-        val dstHeight = (options.size.height as? Dimension.Pixels)?.px ?: srcHeight
+        val rawWidth = (options.size.width as? Dimension.Pixels)?.px
+        val rawHeight = (options.size.height as? Dimension.Pixels)?.px
+        // Cap truly unsized (Size.ORIGINAL) decodes to 1920 px on the longest side so a stray
+        // unsized 4K backdrop never lands as a 31 MB RGBA bitmap in RAM.
+        val (dstWidth, dstHeight) = if (rawWidth == null && rawHeight == null && maxOf(srcWidth, srcHeight) > UnsizedMaxDecodePx) {
+            val scale = UnsizedMaxDecodePx.toDouble() / maxOf(srcWidth, srcHeight)
+            (srcWidth * scale).roundToInt().coerceAtLeast(1) to (srcHeight * scale).roundToInt().coerceAtLeast(1)
+        } else {
+            (rawWidth ?: srcWidth) to (rawHeight ?: srcHeight)
+        }
         val multiplier = DecodeUtils.computeSizeMultiplier(
             srcWidth = srcWidth,
             srcHeight = srcHeight,
@@ -138,6 +146,7 @@ internal class HighQualityBitmapDecoder(
 // taps in proportion to the ratio it reduces by. Halving while at least 2x of the target remains
 // leaves Lanczos a 2-4x step: simulated at 97% of a straight Lanczos from source, and it keeps a
 // 2000px poster into a 4K TV Mode card at ~30 ms (decode thread) instead of ~65 ms for the full kernel.
+private const val UnsizedMaxDecodePx = 1920
 private const val HalveWhileRatioAtLeast = 2
 
 /**

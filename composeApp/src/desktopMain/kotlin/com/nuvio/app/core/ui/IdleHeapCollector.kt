@@ -347,16 +347,17 @@ internal object HeapDumpOnHighLiveSet {
  */
 internal object IdleHeapCollector {
     private const val CheckIntervalMs = 250L
-    private const val IdleInputMs = 2_500L
+    private const val IdleInputMs = 1_500L
     private const val MinIntervalMs = 20_000L
+    private const val ArtworkFastMinIntervalMs = 10_000L
     // Growth thresholds come from Settings -> Advanced -> Memory use (MemoryUse). Low on purpose: an
     // idle collection is invisible, a natural one lands mid-scroll. At 128 / 32 MB natural ones still
     // won 9 to 3 in a 10-minute session; at 48 / 16 MB, 4 to 14 (2026-10-16).
     private const val SlowIntervalMs = 60_000L
     /** Native Skia pixels decoded since the last full GC before the slow cleaner rule fires. */
-    internal const val DefaultArtworkCleanBytes = 128L * 1024 * 1024
-    /** Heavy native Skia pixel backlog: reclaim on the fast 20 s idle rule instead of waiting 60 s. */
-    internal const val DefaultArtworkFastCleanBytes = 512L * 1024 * 1024
+    internal const val DefaultArtworkCleanBytes = 64L * 1024 * 1024
+    /** Heavy native Skia pixel backlog: reclaim on the fast idle rule instead of letting evicted C++ buffers pile up. */
+    internal const val DefaultArtworkFastCleanBytes = 128L * 1024 * 1024
     private const val Mb = 1024L * 1024
 
     private val log = Logger.withTag("IdleHeapCollector")
@@ -468,15 +469,17 @@ internal object IdleHeapCollector {
         decodedArtworkBytes: Long = 0L,
         artworkCleanBytes: Long = DefaultArtworkCleanBytes,
         artworkFastCleanBytes: Long = DefaultArtworkFastCleanBytes,
-    ): Boolean =
-        sinceLastRunMs >= MinIntervalMs &&
+    ): Boolean {
+        if (sinceInputMs < IdleInputMs || motionQuietMs < IdleInputMs || playbackActive) return false
+        val heavyArtworkBacklog = decodedArtworkBytes >= artworkFastCleanBytes
+        if (heavyArtworkBacklog && sinceLastRunMs >= ArtworkFastMinIntervalMs && sinceLastFullMs >= ArtworkFastMinIntervalMs) {
+            return true
+        }
+        return sinceLastRunMs >= MinIntervalMs &&
             sinceLastFullMs >= MinIntervalMs &&
-            sinceInputMs >= IdleInputMs &&
-            motionQuietMs >= IdleInputMs &&
-            !playbackActive &&
             (
                 grownBytes >= growthBytes ||
-                    decodedArtworkBytes >= artworkFastCleanBytes ||
                     (sinceLastFullMs >= SlowIntervalMs && (grownBytes >= slowGrowthBytes || decodedArtworkBytes >= artworkCleanBytes))
                 )
+    }
 }

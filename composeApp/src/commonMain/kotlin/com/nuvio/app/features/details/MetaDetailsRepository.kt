@@ -119,21 +119,49 @@ object MetaDetailsRepository {
         val preview = previewSeedsByRequestKey[requestKey]
         val tmdbSettings = TmdbSettingsRepository.snapshot()
         val preferTmdbArtwork = tmdbSettings.enabled && tmdbSettings.hasApiKey && tmdbSettings.useArtwork
+        val isTvType = type.equals("series", ignoreCase = true) || type.equals("anime", ignoreCase = true)
+        val tvdbActiveForType = tmdbSettings.heroImageSource == HeroImageSource.TmdbMoviesTvdbShows &&
+            isTvType &&
+            TvdbSettingsRepository.snapshot().hasApiKey
+
+        // `:enrich=true` and `:hero` have already run TmdbMetadataService.enrichMeta (so their
+        // background is TMDB's final backdrop_path), whereas `lightweightMetaCache` is the only
+        // cache that carries TVDB artwork for TV shows.
+        val tmdbEnrichedCached = listOf("$type:$id:enrich=true", "$type:$id:hero")
+            .firstNotNullOfOrNull { key -> cachedMetaByRequestKey[key]?.baseMeta }
         val lightweightKeys = if (preferTmdbArtwork) {
             listOf("$type:$id:tmdb", "$type:$id:addon")
         } else {
             listOf("$type:$id:addon", "$type:$id:tmdb")
         }
-        val cached = listOf("$type:$id:enrich=true", "$type:$id:enrich=false", "$type:$id:hero")
-            .firstNotNullOfOrNull { key -> cachedMetaByRequestKey[key]?.baseMeta }
-            ?: lightweightKeys.firstNotNullOfOrNull { key -> lightweightMetaCache[key] }
+        val lightweightCached = lightweightKeys
+            .firstNotNullOfOrNull { key -> lightweightMetaCache[key] }
+        val baseCached = cachedMetaByRequestKey["$type:$id:enrich=false"]?.baseMeta
+        val cached = if (tvdbActiveForType) {
+            lightweightCached ?: tmdbEnrichedCached ?: baseCached
+        } else {
+            tmdbEnrichedCached ?: lightweightCached ?: baseCached
+        }
 
-        // Avoid seeding a throwaway backdrop that TMDB will replace ~200ms later (Metahub banners
-        // or text-composited landscape posters). A real TMDB banner (w780/w1280) upgrades via
-        // fullSizeTmdbBackdrop to the exact same original URL, so it never swaps.
-        val usablePreviewBanner = preview?.banner
-            ?.takeIf { it.isNotBlank() }
-            ?.takeUnless { preferTmdbArtwork && isMetahubUrl(it) }
+        // Only seed a backdrop/logo on frame 1 when it is guaranteed to match what
+        // enrichForMetaScreen will resolve — otherwise leave it null so the parallel TMDB+TVDB
+        // warm job paints the one final artwork once (~150-250ms) with zero visible swap.
+        fun String?.isTvdbArtworkUrl(): Boolean =
+            this != null && contains("thetvdb.com", ignoreCase = true)
+
+        val resolvedBg: String? = when {
+            tvdbActiveForType -> lightweightCached?.background?.takeIf { it.isTvdbArtworkUrl() }
+            preferTmdbArtwork -> tmdbEnrichedCached?.background?.takeIf { it.isNotBlank() && !isMetahubUrl(it) }
+            else -> cached?.background?.takeIf { it.isNotBlank() }
+                ?: preview?.banner?.takeIf { it.isNotBlank() }
+        }
+        val resolvedLogo: String? = when {
+            tvdbActiveForType -> lightweightCached?.logo?.takeIf { it.isTvdbArtworkUrl() }
+            preferTmdbArtwork -> tmdbEnrichedCached?.logo?.takeIf { it.isNotBlank() && !isMetahubUrl(it) }
+                ?: lightweightCached?.logo?.takeIf { it.isNotBlank() && !isMetahubUrl(it) }
+            else -> cached?.logo?.takeIf { it.isNotBlank() }
+                ?: preview?.logo?.takeIf { it.isNotBlank() }
+        }
 
         if (cached != null) {
             val normalized = if (cached.type == type && cached.id == id) {
@@ -141,18 +169,14 @@ object MetaDetailsRepository {
             } else {
                 cached.copy(type = type, id = id)
             }
-            val cachedBg = normalized.background
-                ?.takeIf { it.isNotBlank() }
-                ?.takeUnless { preferTmdbArtwork && isMetahubUrl(it) }
-            val resolvedBg = cachedBg ?: usablePreviewBanner
             if (preview == null) {
-                return if (resolvedBg == normalized.background) normalized else normalized.copy(background = resolvedBg)
+                return normalized.copy(background = resolvedBg, logo = resolvedLogo)
             }
             return normalized.copy(
                 name = normalized.name.ifBlank { preview.name },
                 poster = normalized.poster?.takeIf { it.isNotBlank() } ?: preview.poster ?: preview.posterFallback,
                 background = resolvedBg,
-                logo = normalized.logo?.takeIf { it.isNotBlank() } ?: preview.logo,
+                logo = resolvedLogo,
                 description = normalized.description?.takeIf { it.isNotBlank() } ?: preview.description,
                 releaseInfo = normalized.releaseInfo?.takeIf { it.isNotBlank() } ?: preview.releaseInfo,
                 imdbRating = normalized.imdbRating?.takeIf { it.isNotBlank() } ?: preview.imdbRating,
@@ -178,8 +202,8 @@ object MetaDetailsRepository {
                 type = type,
                 name = seed.name,
                 poster = seed.poster ?: seed.posterFallback,
-                background = usablePreviewBanner,
-                logo = seed.logo,
+                background = resolvedBg,
+                logo = resolvedLogo,
                 description = seed.description,
                 releaseInfo = seed.releaseInfo,
                 imdbRating = seed.imdbRating,

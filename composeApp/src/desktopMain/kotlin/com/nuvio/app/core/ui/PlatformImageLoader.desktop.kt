@@ -147,9 +147,9 @@ private fun memoryCacheBudgetBytes(): Long {
  * The residual reloads are not eviction at all: animated images are deliberately kept out of this
  * cache (see DesktopArtworkMemoryCache), so they reload however much room there is.
  */
-private const val MemoryCacheRamFraction = 0.01
-private const val MinMemoryCacheBytes = 96L * 1024 * 1024
-private const val MaxMemoryCacheBytes = 384L * 1024 * 1024
+private const val MemoryCacheRamFraction = 0.004
+private const val MinMemoryCacheBytes = 64L * 1024 * 1024
+private const val MaxMemoryCacheBytes = 128L * 1024 * 1024
 
 private const val IMAGE_CACHE_DIR_NAME = "image_cache"
 private const val ANIMATED_IMAGE_CACHE_DIR_NAME = "image_cache_animated"

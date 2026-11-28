@@ -52,9 +52,18 @@ object TmdbMetadataService {
     private val json = Json { ignoreUnknownKeys = true }
     private val titleCompareYearRegex = Regex("""\b(19|20)\d{2}\b""")
 
-    // fork:hardening - these four are written from Dispatchers.Default (several callers at once), so they are concurrent maps;
-    // the season cache below keeps its mutex because its get-then-fetch-then-put must not interleave.
-    private val enrichmentCache = java.util.concurrent.ConcurrentHashMap<String, TmdbEnrichment>()
+    private fun <K, V> boundedConcurrentLruMap(maxEntries: Int): MutableMap<K, V> =
+        java.util.Collections.synchronizedMap(
+            object : LinkedHashMap<K, V>(64, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean =
+                    size > maxEntries
+            },
+        )
+
+    // fork:hardening - these four are written from Dispatchers.Default (several callers at once), so they are
+    // synchronized bounded LRU maps; the season cache below keeps its mutex because its get-then-fetch-then-put
+    // must not interleave.
+    private val enrichmentCache = boundedConcurrentLruMap<String, TmdbEnrichment>(200)
     /**
      * Episode enrichment keyed **per season**, as `"<tmdbId>:<season>:<language>"`.
      *
@@ -63,7 +72,11 @@ object TmdbMetadataService {
      * requests for 584 distinct seasons — 69% redundant**, one show refetching the same season
      * twelve times. Per-season keys make a set request pay only for the seasons it has not seen.
      */
-    private val episodeCache = mutableMapOf<String, Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>()
+    private val episodeCache = object : LinkedHashMap<String, Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>(64, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<String, Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>?,
+        ): Boolean = size > 250
+    }
 
     /**
      * One lock per season being fetched, so concurrent callers wanting overlapping sets do not each
@@ -75,9 +88,9 @@ object TmdbMetadataService {
 
     private suspend fun episodeFetchLock(key: String): Mutex =
         episodeCacheMutex.withLock { episodeFetchLocks.getOrPut(key) { Mutex() } }
-    private val moreLikeThisCache = java.util.concurrent.ConcurrentHashMap<String, List<MetaPreview>>()
-    private val collectionCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String?, List<MetaPreview>>>()
-    private val trailerCache = java.util.concurrent.ConcurrentHashMap<String, List<MetaTrailer>>()
+    private val moreLikeThisCache = boundedConcurrentLruMap<String, List<MetaPreview>>(120)
+    private val collectionCache = boundedConcurrentLruMap<String, Pair<String?, List<MetaPreview>>>(80)
+    private val trailerCache = boundedConcurrentLruMap<String, List<MetaTrailer>>(200)
 
     /**
      * One lock per trailer lookup.

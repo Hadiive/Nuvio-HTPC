@@ -2635,7 +2635,7 @@ val nativeCompile = tasks.register<Exec>("nativeCompile") {
             // private memory 1.5 -> 2.2 GB and no fewer stalls of 200 ms or more, so 192m.
             // -H:-RemoveLoopSafepoints was tried too and made no difference.
             add("-R:MaxHeapSize=1g")
-            add("-R:MaxNewSize=192m")
+            add("-R:MaxNewSize=96m")
             // Serial GC policy + heap floor. GraalVM 25's default policy (Adaptive2) hardcodes
             // MIN_HEAP_FREE_RATIO=0 and, once 5 full GCs have occurred (majorCount >= 5), shrinks
             // oldSize down to liveOld + paddedAveragePromoted (~15-20 MB headroom), ignoring
@@ -2651,7 +2651,7 @@ val nativeCompile = tasks.register<Exec>("nativeCompile") {
             // (and ~180-200 MB with Live TV), so 512m floor leaves generous headroom without
             // pinning 768m up front.
             add("-R:InitialCollectionPolicy=Proportionate")
-            add("-R:MinHeapSize=512m")
+            add("-R:MinHeapSize=256m")
             // Objects are promoted after surviving 3 young collections instead of up to 15 (the
             // serial GC's default). Startup builds ~60 MB of long-lived data (caches, catalogs, meta)
             // that was copied between survivor spaces on every young collection until it aged out:
