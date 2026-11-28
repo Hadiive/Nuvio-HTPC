@@ -246,11 +246,13 @@ actual object AppUpdaterPlatform {
 
         if (isInPlaceUpdateEnabled()) {
             val applied = runCatching { applyPortableUpdateInPlace(archive) }.getOrElse { error ->
-                System.err.println("In-place update failed; falling back to manual: ${error.message}")
+                updaterLog.w(error) { "In-place update failed; falling back to manual" }
                 false
             }
             // Helper spawned and app-exit scheduled — the caller shows a "restarting" toast.
             if (applied) return@runCatching UpdateInstallOutcome.RESTARTING
+        } else {
+            updaterLog.i { "In-place update skipped: disabled by user setting" }
         }
 
         revealInExplorer(archive)
@@ -276,6 +278,7 @@ private fun applyPortableUpdateInPlace(archive: File): Boolean {
 
     extractZip(archive, stagingDir)
     val sourceRoot = locateAppImageRoot(stagingDir) ?: run {
+        updaterLog.w { "In-place update skipped: $launcherExeName not found in ${archive.name}" }
         deleteRecursively(stagingDir)
         return false
     }
@@ -291,7 +294,10 @@ private fun applyPortableUpdateInPlace(archive: File): Boolean {
 private class InPlaceTarget(val installRoot: File, val updatesDir: File)
 
 private fun inPlaceTarget(): InPlaceTarget? {
-    val installRoot = resolveInstallRoot() ?: return null
+    val installRoot = resolveInstallRoot() ?: run {
+        updaterLog.i { "In-place update skipped: could not resolve install root" }
+        return null
+    }
     // A build folder (gradlew createNativeDistributable writes this marker; the release zip leaves
     // it out) is never swapped for a downloaded release: it is a stamped nightly, so it is offered
     // updates like any install, and the swap would replace the build under test.
@@ -304,8 +310,16 @@ private fun inPlaceTarget(): InPlaceTarget? {
     // The helper is an ANSI .bat with the paths baked in; non-ASCII paths (e.g. a localized user
     // folder) can't be represented reliably in a batch console, and `%`, `!` or `"` in a path would
     // be expanded or break the quoting, so hand those off to manual.
-    if (!installRoot.absolutePath.isBatchSafe() || !updatesDir.absolutePath.isBatchSafe()) return null
-    if (!isWritable(installRoot)) return null
+    if (!installRoot.absolutePath.isBatchSafe() || !updatesDir.absolutePath.isBatchSafe()) {
+        updaterLog.i {
+            "In-place update skipped: path is not batch-safe (installRoot=${installRoot.absolutePath}, updatesDir=${updatesDir.absolutePath})"
+        }
+        return null
+    }
+    if (!isWritable(installRoot)) {
+        updaterLog.i { "In-place update skipped: install folder is not writable (${installRoot.absolutePath})" }
+        return null
+    }
     return InPlaceTarget(installRoot, updatesDir)
 }
 
@@ -554,8 +568,20 @@ private fun writeHelperScript(
     return batFile
 }
 
+/**
+ * Builds the `explorer.exe` command to reveal [file] selected in its parent folder.
+ *
+ * `/select,` and the path must be separate arguments with the path explicitly quoted: passing
+ * `"/select,<path>"` as a single argument causes Java's `ProcessBuilder` to quote the whole string
+ * whenever the path contains a space (`"/select,C:\Users\John Doe\..."`), which `explorer.exe`
+ * fails to parse and silently falls back to opening Documents. Explicit quotes on the path also
+ * protect paths containing commas (which `explorer.exe` otherwise treats as separators).
+ */
+internal fun revealInExplorerCommand(file: File): List<String> =
+    listOf("explorer.exe", "/select,", "\"${file.absolutePath}\"")
+
 private fun revealInExplorer(archive: File) {
-    ProcessBuilder("explorer.exe", "/select,${archive.absolutePath}").start()
+    ProcessBuilder(revealInExplorerCommand(archive)).start()
 }
 
 /**

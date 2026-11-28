@@ -429,7 +429,9 @@ actual object VoiceControlRepository {
             runCatching {
                 file.parentFile?.mkdirs()
                 VoiceAudio.writeWav(clip, file)
-                ProcessBuilder("explorer.exe", "/select,${file.absolutePath}").start()
+                // Keep /select, separate from the quoted path so ProcessBuilder does not wrap the
+                // flag inside quotes on paths with spaces (which makes Explorer open Documents).
+                ProcessBuilder("explorer.exe", "/select,", "\"${file.absolutePath}\"").start()
             }.onFailure { log.w(it) { "Could not save the test recording" } }
         }
     }
