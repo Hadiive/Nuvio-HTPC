@@ -163,6 +163,8 @@ data class MetaDetailsUiState(
     val isLoading: Boolean = false,
     val meta: MetaDetails? = null,
     val errorMessage: String? = null,
+    /** True while [meta] is an unhydrated preview/lightweight seed shown immediately before full load finishes. */
+    val isSeed: Boolean = false,
 )
 
 /**

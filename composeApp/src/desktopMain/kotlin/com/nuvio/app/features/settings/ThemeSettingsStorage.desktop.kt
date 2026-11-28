@@ -20,6 +20,7 @@ internal actual object ThemeSettingsStorage {
     private const val customThemeCardKey = "custom_theme_card"
     private const val accentGradientDirectionKey = "accent_gradient_direction"
     private const val amoledEnabledKey = "amoled_enabled"
+    private const val browsePageBackgroundModeKey = "browse_page_background_mode"
     private const val liquidGlassNativeTabBarEnabledKey = "liquid_glass_native_tab_bar_enabled"
     private const val desktopColumnGuidesVisibleKey = "desktop_column_guides_visible"
     private const val desktopSettingsFullWidthKey = "desktop_settings_full_width"
@@ -110,6 +111,13 @@ internal actual object ThemeSettingsStorage {
 
     actual fun saveAmoledEnabled(enabled: Boolean) {
         store.putBoolean(ProfileScopedKey.of(amoledEnabledKey), enabled)
+    }
+
+    actual fun loadBrowsePageBackgroundMode(): String? =
+        store.getString(ProfileScopedKey.of(browsePageBackgroundModeKey))
+
+    actual fun saveBrowsePageBackgroundMode(modeName: String) {
+        store.putString(ProfileScopedKey.of(browsePageBackgroundModeKey), modeName)
     }
 
     actual fun loadLiquidGlassNativeTabBarEnabled(): Boolean? =

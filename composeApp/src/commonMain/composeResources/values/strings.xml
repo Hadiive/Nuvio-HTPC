@@ -800,6 +800,8 @@
     <string name="settings_simkl_credentials_title">SIMKL API Key</string>
     <string name="settings_simkl_credentials_description">Register an app at simkl.com/settings/developer/ (Mobile, desktop &amp; browser apps) and paste its Client ID. Use http://127.0.0.1/auth/simkl as the Redirect URI; no secret is needed.</string>
     <string name="settings_simkl_client_id">Client ID</string>
+    <string name="settings_simkl_redirect_uri_label">Redirect URI</string>
+    <string name="settings_simkl_copy_redirect">Copy redirect</string>
     <string name="settings_simkl_credentials_save">Save</string>
     <string name="settings_simkl_credentials_clear">Clear</string>
     <string name="settings_simkl_connect">Connect with SIMKL</string>
@@ -1120,6 +1122,15 @@
     <string name="settings_sync_fork_local_note">Player, poster-card, plugin, desktop layout, and all other fork-specific settings always stay on this device.</string>
     <string name="settings_appearance_amoled_black">AMOLED Black</string>
     <string name="settings_appearance_amoled_description">Use pure black backgrounds for OLED screens.</string>
+    <string name="settings_appearance_browse_background">Browsing page background</string>
+    <string name="settings_appearance_browse_background_description">Background style for Home, Discover, Library, Search, and catalog pages. Inactive while Ambient Background is enabled for Adaptive or TV Mode.</string>
+    <string name="settings_appearance_browse_background_match">Match background</string>
+    <string name="settings_appearance_browse_background_match_description">Use the plain theme background colour.</string>
+    <string name="settings_appearance_browse_background_sky">Accent wash</string>
+    <string name="settings_appearance_browse_background_sky_description">Matches the Settings backdrop: page background tinted with your accent.</string>
+    <string name="settings_appearance_browse_background_gradient">Accent gradient</string>
+    <string name="settings_appearance_browse_background_gradient_description">Style the background using your accent, accent gradient, and gradient direction.</string>
+    <string name="settings_appearance_browse_background_ambient_disabled">Unavailable while Ambient Background is enabled for Adaptive or TV Mode.</string>
     <string name="settings_appearance_app_font">App Font</string>
     <string name="settings_appearance_app_font_default">JetBrains Sans (bundled)</string>
     <string name="settings_appearance_app_font_sheet_title">Choose App Font</string>

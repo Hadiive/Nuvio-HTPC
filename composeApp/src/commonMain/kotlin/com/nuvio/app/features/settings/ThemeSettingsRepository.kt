@@ -2,6 +2,7 @@ package com.nuvio.app.features.settings
 
 import com.nuvio.app.core.ui.AccentGradientDirection
 import com.nuvio.app.core.ui.AppTheme
+import com.nuvio.app.core.ui.BrowsePageBackgroundMode
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.HoldToSelect
 import com.nuvio.app.core.ui.WasdNavigation
@@ -48,6 +49,10 @@ object ThemeSettingsRepository {
 
     private val _amoledEnabled = MutableStateFlow(false)
     val amoledEnabled: StateFlow<Boolean> = _amoledEnabled.asStateFlow()
+
+    private val _browsePageBackgroundMode = MutableStateFlow(BrowsePageBackgroundMode.Default)
+    val browsePageBackgroundMode: StateFlow<BrowsePageBackgroundMode> =
+        _browsePageBackgroundMode.asStateFlow()
 
     private val _liquidGlassNativeTabBarEnabled = MutableStateFlow(false)
     val liquidGlassNativeTabBarEnabled: StateFlow<Boolean> = _liquidGlassNativeTabBarEnabled.asStateFlow()
@@ -129,6 +134,7 @@ object ThemeSettingsRepository {
         _customTheme.value = CustomThemeSettings()
         _accentGradientDirection.value = AccentGradientDirection.Default
         _amoledEnabled.value = false
+        _browsePageBackgroundMode.value = BrowsePageBackgroundMode.Default
         _liquidGlassNativeTabBarEnabled.value = false
         _desktopColumnGuidesVisible.value = false
         _desktopSettingsFullWidth.value = false
@@ -188,6 +194,9 @@ object ThemeSettingsRepository {
         _accentGradientDirection.value =
             AccentGradientDirection.fromStorageOrDefault(ThemeSettingsStorage.loadAccentGradientDirection())
         _amoledEnabled.value = ThemeSettingsStorage.loadAmoledEnabled() ?: false
+        _browsePageBackgroundMode.value = BrowsePageBackgroundMode.fromStorageOrDefault(
+            ThemeSettingsStorage.loadBrowsePageBackgroundMode(),
+        )
         val liquidGlassEnabled = ThemeSettingsStorage.loadLiquidGlassNativeTabBarEnabled() ?: false
         _liquidGlassNativeTabBarEnabled.value = liquidGlassEnabled
         NativeTabBridge.publishLiquidGlassEnabled(liquidGlassEnabled)
@@ -302,6 +311,13 @@ object ThemeSettingsRepository {
         if (_amoledEnabled.value == enabled) return
         _amoledEnabled.value = enabled
         ThemeSettingsStorage.saveAmoledEnabled(enabled)
+    }
+
+    fun setBrowsePageBackgroundMode(mode: BrowsePageBackgroundMode) {
+        ensureLoaded()
+        if (_browsePageBackgroundMode.value == mode) return
+        _browsePageBackgroundMode.value = mode
+        ThemeSettingsStorage.saveBrowsePageBackgroundMode(mode.name)
     }
 
     fun setLiquidGlassNativeTabBar(enabled: Boolean) {

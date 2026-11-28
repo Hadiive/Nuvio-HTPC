@@ -91,6 +91,112 @@ object MetaDetailsRepository {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedMetaEntry>): Boolean =
             size > 300
     }
+    private val previewSeedsByRequestKey = object : LinkedHashMap<String, MetaPreview>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MetaPreview>): Boolean =
+            size > 32
+    }
+
+    /**
+     * Registers the clicked card's [MetaPreview] so the details page can render its hero on
+     * frame 1 while [load] fetches and enriches the full record in the background.
+     */
+    fun seedPreview(
+        preview: MetaPreview,
+        type: String = preview.type,
+        id: String = preview.id,
+    ) {
+        if (type.isBlank() || id.isBlank()) return
+        previewSeedsByRequestKey["$type:$id"] = preview
+    }
+
+    /**
+     * Best available immediate seed for a cold details route: prefers already-cached lightweight
+     * or hero metadata (which carries enriched artwork/overview) and fills any gaps from a
+     * registered [MetaPreview] seed.
+     */
+    fun peekSeed(type: String, id: String): MetaDetails? {
+        val requestKey = "$type:$id"
+        val preview = previewSeedsByRequestKey[requestKey]
+        val tmdbSettings = TmdbSettingsRepository.snapshot()
+        val preferTmdbArtwork = tmdbSettings.enabled && tmdbSettings.hasApiKey && tmdbSettings.useArtwork
+        val lightweightKeys = if (preferTmdbArtwork) {
+            listOf("$type:$id:tmdb", "$type:$id:addon")
+        } else {
+            listOf("$type:$id:addon", "$type:$id:tmdb")
+        }
+        val cached = listOf("$type:$id:enrich=true", "$type:$id:enrich=false", "$type:$id:hero")
+            .firstNotNullOfOrNull { key -> cachedMetaByRequestKey[key]?.baseMeta }
+            ?: lightweightKeys.firstNotNullOfOrNull { key -> lightweightMetaCache[key] }
+
+        // Avoid seeding a throwaway backdrop that TMDB will replace ~200ms later (Metahub banners
+        // or text-composited landscape posters). A real TMDB banner (w780/w1280) upgrades via
+        // fullSizeTmdbBackdrop to the exact same original URL, so it never swaps.
+        val usablePreviewBanner = preview?.banner
+            ?.takeIf { it.isNotBlank() }
+            ?.takeUnless { preferTmdbArtwork && isMetahubUrl(it) }
+
+        if (cached != null) {
+            val normalized = if (cached.type == type && cached.id == id) {
+                cached
+            } else {
+                cached.copy(type = type, id = id)
+            }
+            val cachedBg = normalized.background
+                ?.takeIf { it.isNotBlank() }
+                ?.takeUnless { preferTmdbArtwork && isMetahubUrl(it) }
+            val resolvedBg = cachedBg ?: usablePreviewBanner
+            if (preview == null) {
+                return if (resolvedBg == normalized.background) normalized else normalized.copy(background = resolvedBg)
+            }
+            return normalized.copy(
+                name = normalized.name.ifBlank { preview.name },
+                poster = normalized.poster?.takeIf { it.isNotBlank() } ?: preview.poster ?: preview.posterFallback,
+                background = resolvedBg,
+                logo = normalized.logo?.takeIf { it.isNotBlank() } ?: preview.logo,
+                description = normalized.description?.takeIf { it.isNotBlank() } ?: preview.description,
+                releaseInfo = normalized.releaseInfo?.takeIf { it.isNotBlank() } ?: preview.releaseInfo,
+                imdbRating = normalized.imdbRating?.takeIf { it.isNotBlank() } ?: preview.imdbRating,
+                ageRating = normalized.ageRating?.takeIf { it.isNotBlank() } ?: preview.ageRating,
+                runtime = normalized.runtime?.takeIf { it.isNotBlank() } ?: preview.runtime,
+                genres = normalized.genres.ifEmpty { preview.genres },
+                cast = normalized.cast.ifEmpty {
+                    preview.cast.map { member ->
+                        MetaPerson(
+                            name = member.name,
+                            role = member.role,
+                            photo = member.photo,
+                            tmdbId = member.tmdbId,
+                        )
+                    }
+                },
+            )
+        }
+
+        return preview?.let { seed ->
+            MetaDetails(
+                id = id,
+                type = type,
+                name = seed.name,
+                poster = seed.poster ?: seed.posterFallback,
+                background = usablePreviewBanner,
+                logo = seed.logo,
+                description = seed.description,
+                releaseInfo = seed.releaseInfo,
+                imdbRating = seed.imdbRating,
+                ageRating = seed.ageRating,
+                runtime = seed.runtime,
+                genres = seed.genres,
+                cast = seed.cast.map { member ->
+                    MetaPerson(
+                        name = member.name,
+                        role = member.role,
+                        photo = member.photo,
+                        tmdbId = member.tmdbId,
+                    )
+                },
+            )
+        }
+    }
 
     fun load(type: String, id: String) {
         PerfTelemetry.count("MetaDetailsRepository.load")
@@ -142,6 +248,7 @@ object MetaDetailsRepository {
             activeRequestKey = requestKey
             _uiState.value = MetaDetailsUiState(
                 isLoading = true,
+                meta = cachedBaseMeta.withUnreleasedFilter(),
             )
 
             scope.launch {
@@ -161,7 +268,7 @@ object MetaDetailsRepository {
             return
         }
 
-        if (currentState.meta?.type == type && currentState.meta.id == id && !currentState.isLoading) {
+        if (currentState.meta?.type == type && currentState.meta.id == id && !currentState.isLoading && !currentState.isSeed) {
             log.d { "Skipping reload for cached meta — type=$type id=$id" }
             activeRequestKey = requestKey
             return
@@ -173,7 +280,12 @@ object MetaDetailsRepository {
         }
 
         activeRequestKey = requestKey
-        _uiState.value = MetaDetailsUiState(isLoading = true)
+        val seedMeta = peekSeed(type, id)?.withUnreleasedFilter()
+        _uiState.value = MetaDetailsUiState(
+            isLoading = true,
+            meta = seedMeta,
+            isSeed = seedMeta != null,
+        )
 
         scope.launch {
             val metaLookupId = resolveMetaLookupId(itemId = id, itemType = type)
@@ -201,6 +313,85 @@ object MetaDetailsRepository {
                 return@launch
             }
 
+            // Warm TMDB details & artwork in parallel with the addon /meta request:
+            // 1) Runs concurrently instead of waiting 400-700ms behind the addon HTTP call.
+            // 2) Uses the exact same SingleSeason trailer scope as publishProgressively's firstPass,
+            //    so decorateAddonMeta hits TmdbMetadataService's enrichmentCache with zero extra calls.
+            // 3) Immediately patches the visible seed's final backdrop/logo as soon as TMDB responds.
+            val tmdbSettingsSnapshot = TmdbSettingsRepository.snapshot()
+            val isTvTypeForWarm = type.equals("series", ignoreCase = true) || type.equals("anime", ignoreCase = true)
+            val tvdbActiveForWarm = tmdbSettingsSnapshot.heroImageSource == HeroImageSource.TmdbMoviesTvdbShows &&
+                isTvTypeForWarm &&
+                TvdbSettingsRepository.snapshot().hasApiKey
+            val tmdbWarmJob = if (tmdbSettingsSnapshot.enabled && tmdbSettingsSnapshot.hasApiKey) {
+                launch(Dispatchers.Default) {
+                    val stub = seedMeta?.copy(id = metaLookupId, type = type)
+                        ?: MetaDetails(id = metaLookupId, type = type, name = "")
+                    val externalIdForWarm = metaLookupId.split("_").firstOrNull { it.startsWith("tt", ignoreCase = true) }
+                        ?: metaLookupId
+                    val (warmed, tvdbImages) = coroutineScope {
+                        val tmdbDeferred = async {
+                            withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
+                                TmdbMetadataService.enrichMeta(
+                                    meta = stub,
+                                    fallbackItemId = metaLookupId,
+                                    settings = tmdbSettingsSnapshot,
+                                    trailerScope = TmdbMetadataService.TrailerScope.SingleSeason(
+                                        preferredTrailerSeason(metaLookupId),
+                                    ),
+                                    includeEpisodes = false,
+                                )
+                            }
+                        }
+                        val tvdbDeferred = if (tvdbActiveForWarm) {
+                            async {
+                                runCatching {
+                                    val knownTvdbId = stub.tvdbId?.trim()?.takeIf(String::isNotBlank)
+                                    if (knownTvdbId != null) {
+                                        TvdbImageService.fetchWithKnownTvdbId(knownTvdbId)
+                                    } else if (stub.imdbTmdbIdentityTrusted) {
+                                        TvdbImageService.fetch(type, externalIdForWarm)
+                                    } else {
+                                        null
+                                    }
+                                }.getOrNull()
+                            }
+                        } else {
+                            null
+                        }
+                        tmdbDeferred.await() to tvdbDeferred?.await()
+                    }
+                    if (warmed == null && tvdbImages == null) return@launch
+                    val warmBg = tvdbImages?.backdrop?.takeIf { it.isNotBlank() }
+                        ?: warmed?.background?.takeIf { it.isNotBlank() }
+                    val warmLogo = tvdbImages?.logo?.takeIf { it.isNotBlank() }
+                        ?: warmed?.logo?.takeIf { it.isNotBlank() }
+                    withContext(Dispatchers.Main) {
+                        val state = _uiState.value
+                        if (activeRequestKey != requestKey || !state.isSeed) return@withContext
+                        val current = state.meta ?: return@withContext
+                        // Never overwrite an already-present backdrop/logo on the seed (e.g. TVDB
+                        // artwork from lightweightMetaCache); only fill missing artwork and text.
+                        val upgraded = current.copy(
+                            background = current.background?.takeIf { it.isNotBlank() } ?: warmBg,
+                            logo = current.logo?.takeIf { it.isNotBlank() } ?: warmLogo,
+                            description = current.description?.takeIf { it.isNotBlank() } ?: warmed?.description,
+                            releaseInfo = current.releaseInfo?.takeIf { it.isNotBlank() } ?: warmed?.releaseInfo,
+                            imdbRating = current.imdbRating?.takeIf { it.isNotBlank() } ?: warmed?.imdbRating,
+                            ageRating = current.ageRating?.takeIf { it.isNotBlank() } ?: warmed?.ageRating,
+                            runtime = current.runtime?.takeIf { it.isNotBlank() } ?: warmed?.runtime,
+                            genres = current.genres.ifEmpty { warmed?.genres.orEmpty() },
+                            cast = current.cast.ifEmpty { warmed?.cast.orEmpty() },
+                        )
+                        if (upgraded != current) {
+                            _uiState.value = state.copy(meta = upgraded)
+                        }
+                    }
+                }
+            } else {
+                null
+            }
+
             var supplementalMeta: MetaDetails? = null
             for (manifest in manifests) {
                 // Bare addon records first: whether a series record has episodes decides whether it
@@ -218,6 +409,9 @@ object MetaDetailsRepository {
                         supplementalMeta = supplementalMeta?.mergeSupplementalMeta(raw) ?: raw
                         continue
                     }
+                    // Wait for the in-flight TMDB warm job (if still running) so firstPass hits
+                    // enrichmentCache instead of issuing a duplicate concurrent TMDB request.
+                    tmdbWarmJob?.join()
                     publishProgressively(
                         requestKey = requestKey,
                         raw = raw,
@@ -230,6 +424,7 @@ object MetaDetailsRepository {
                     return@launch
                 }
             }
+            tmdbWarmJob?.join()
 
             val tmdbMeta = tryFetchTmdbFallbackMeta(type = type, id = id)
             if (tmdbMeta != null) {
@@ -269,7 +464,10 @@ object MetaDetailsRepository {
 
     fun peek(type: String, id: String): MetaDetails? {
         val requestKey = "$type:$id"
-        val currentMeta = _uiState.value.meta?.takeIf { it.type == type && it.id == id }
+        val currentMeta = _uiState.value
+            .takeUnless { it.isSeed }
+            ?.meta
+            ?.takeIf { it.type == type && it.id == id }
         if (currentMeta != null) return currentMeta
 
         val metaScreenSettingsFingerprint = buildMetaScreenSettingsFingerprint(MdbListSettingsRepository.snapshot())
@@ -324,6 +522,7 @@ object MetaDetailsRepository {
     fun clear() {
         activeRequestKey = null
         cachedMetaByRequestKey.clear()
+        previewSeedsByRequestKey.clear()
         _uiState.value = MetaDetailsUiState()
     }
 
@@ -1843,7 +2042,7 @@ object MetaDetailsRepository {
         }
 
         val enrichedMeta = moreLikeThisEnrichedMeta.copy(
-            background = meta.background ?: tvdbResult?.background ?: explicitMetahubBackground ?: moreLikeThisEnrichedMeta.background,
+            background = tvdbResult?.background ?: meta.background ?: explicitMetahubBackground ?: moreLikeThisEnrichedMeta.background,
             logo = finalLogo,
         )
 

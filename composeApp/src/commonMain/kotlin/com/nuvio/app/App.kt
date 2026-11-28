@@ -3795,6 +3795,7 @@ private fun MainAppContent(
                         onOpenMeta = { preview ->
                             coroutineScope.launch {
                                 val resolvedId = detailRouteIdFor(preview)
+                                MetaDetailsRepository.seedPreview(preview, type = preview.type, id = resolvedId)
                                 navController.navigateIfResumed(
                                     DetailRoute(
                                         type = preview.type,
@@ -3871,6 +3872,7 @@ private fun MainAppContent(
                         onOpenMeta = { preview ->
                             coroutineScope.launch {
                                 val resolvedId = detailRouteIdFor(preview)
+                                MetaDetailsRepository.seedPreview(preview, type = preview.type, id = resolvedId)
                                 navController.navigateIfResumed(
                                     DetailRoute(
                                         type = preview.type,
@@ -3901,6 +3903,7 @@ private fun MainAppContent(
                         onOpenMeta = { preview ->
                             coroutineScope.launch {
                                 val resolvedId = detailRouteIdFor(preview)
+                                MetaDetailsRepository.seedPreview(preview, type = preview.type, id = resolvedId)
                                 navController.navigateIfResumed(
                                     DetailRoute(
                                         type = preview.type,
@@ -3934,6 +3937,7 @@ private fun MainAppContent(
                         onOpenMeta = { preview ->
                             coroutineScope.launch {
                                 val resolvedId = detailRouteIdFor(preview)
+                                MetaDetailsRepository.seedPreview(preview, type = preview.type, id = resolvedId)
                                 navController.navigateIfResumed(
                                     DetailRoute(
                                         type = preview.type,
@@ -4337,6 +4341,7 @@ private fun MainAppContent(
                             navController.popBackStack()
                         },
                         onPosterClick = { meta ->
+                            MetaDetailsRepository.seedPreview(meta)
                             navController.navigateIfResumed(DetailRoute(type = meta.type, id = meta.id))
                         },
                         onPosterLongClick = { meta ->
@@ -4475,6 +4480,7 @@ private fun MainAppContent(
                         onCastClick = onHeroCastClick,
                         onBadgeClick = { fact, item -> onHeroBadgeClick(fact, item.type) },
                         onPosterClick = { meta ->
+                            MetaDetailsRepository.seedPreview(meta)
                             navController.navigateIfResumed(DetailRoute(type = meta.type, id = meta.id))
                         },
                         onPosterLongClick = { meta ->
@@ -4676,6 +4682,7 @@ private fun MainAppContent(
                                                             )
                                                         }
                                                     } else {
+                                                        MetaDetailsRepository.seedPreview(selected)
                                                         navController.navigateIfResumed(
                                                             DetailRoute(
                                                                 type = selected.type,
@@ -4686,6 +4693,7 @@ private fun MainAppContent(
                                                     }
                                                     return@posterClick
                                                 }
+                                                MetaDetailsRepository.seedPreview(meta)
                                                 navController.navigateIfResumed(DetailRoute(type = meta.type, id = meta.id))
                                             },
                                             onPosterLongClick = posterLongClick@{ meta ->
@@ -4702,11 +4710,13 @@ private fun MainAppContent(
                                                 selectedPosterActionTarget = PosterActionTarget(preview = meta)
                                             },
                                             onLibraryPosterClick = { item ->
+                                                MetaDetailsRepository.seedPreview(item.toMetaPreview())
                                                 navController.navigateIfResumed(
                                                     DetailRoute(type = item.type, id = item.id),
                                                 )
                                             },
                                             onLocalLibraryPosterClick = { meta ->
+                                                MetaDetailsRepository.seedPreview(meta)
                                                 navController.navigateIfResumed(
                                                     DetailRoute(type = meta.type, id = meta.id),
                                                 )

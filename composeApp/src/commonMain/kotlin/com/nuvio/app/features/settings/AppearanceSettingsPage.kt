@@ -44,6 +44,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.AccentGradientDirection
 import com.nuvio.app.core.ui.AppTheme
+import com.nuvio.app.core.ui.BrowsePageBackgroundMode
+import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import com.nuvio.app.features.home.adaptiveAmbientActive
 import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
 import com.nuvio.app.core.ui.NuvioBottomSheetDivider
 import com.nuvio.app.core.ui.NuvioModalBottomSheet
@@ -95,6 +98,14 @@ import nuvio.composeapp.generated.resources.settings_appearance_app_language
 import nuvio.composeapp.generated.resources.settings_appearance_app_language_sheet_title
 import nuvio.composeapp.generated.resources.settings_appearance_amoled_black
 import nuvio.composeapp.generated.resources.settings_appearance_amoled_description
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_ambient_disabled
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_gradient
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_gradient_description
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_match
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_match_description
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_sky
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_sky_description
 import nuvio.composeapp.generated.resources.settings_appearance_app_ui_scale
 import nuvio.composeapp.generated.resources.settings_appearance_app_ui_scale_details
 import nuvio.composeapp.generated.resources.settings_appearance_app_ui_scale_details_description
@@ -322,6 +333,52 @@ internal fun LazyListScope.appearanceSettingsContent(
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(SettingsScrollAnchor.searchKey("amoled")),
                     onCheckedChange = onAmoledToggle,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                val browseBackgroundMode by remember {
+                    ThemeSettingsRepository.browsePageBackgroundMode
+                }.collectAsState()
+                val homeSettingsForBrowseBg by remember {
+                    HomeCatalogSettingsRepository.uiState
+                }.collectAsState()
+                val ambientBackgroundActive = homeSettingsForBrowseBg.adaptiveAmbientActive ||
+                    (homeSettingsForBrowseBg.tvModeEnabled && homeSettingsForBrowseBg.tvAmbientBackgroundEnabled)
+                val browseBackgroundDescription = if (ambientBackgroundActive) {
+                    stringResource(Res.string.settings_appearance_browse_background_ambient_disabled)
+                } else {
+                    when (browseBackgroundMode) {
+                        BrowsePageBackgroundMode.MatchBackground ->
+                            stringResource(Res.string.settings_appearance_browse_background_match_description)
+                        BrowsePageBackgroundMode.SettingsSky ->
+                            stringResource(Res.string.settings_appearance_browse_background_sky_description)
+                        BrowsePageBackgroundMode.AccentGradient ->
+                            stringResource(Res.string.settings_appearance_browse_background_gradient_description)
+                    }
+                }
+                SettingsChoiceRow(
+                    title = stringResource(Res.string.settings_appearance_browse_background),
+                    description = browseBackgroundDescription,
+                    options = listOf(
+                        SettingsChoiceOption(
+                            BrowsePageBackgroundMode.MatchBackground,
+                            stringResource(Res.string.settings_appearance_browse_background_match),
+                        ),
+                        SettingsChoiceOption(
+                            BrowsePageBackgroundMode.SettingsSky,
+                            stringResource(Res.string.settings_appearance_browse_background_sky),
+                        ),
+                        SettingsChoiceOption(
+                            BrowsePageBackgroundMode.AccentGradient,
+                            stringResource(Res.string.settings_appearance_browse_background_gradient),
+                        ),
+                    ),
+                    selectedValue = browseBackgroundMode,
+                    enabled = !ambientBackgroundActive,
+                    isTablet = isTablet,
+                    modifier = Modifier.settingsScrollAnchor(
+                        SettingsScrollAnchor.searchKey("x-appearance-browse-background"),
+                    ),
+                    onSelected = ThemeSettingsRepository::setBrowsePageBackgroundMode,
                 )
                 if (liquidGlassNativeTabBarSupported) {
                     SettingsGroupDivider(isTablet = isTablet)
