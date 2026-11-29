@@ -420,6 +420,11 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi() {
         )
     }
 
+    LaunchedEffect(args.parentMetaId, activeVideoId) {
+        OriginalLanguageCache.setCurrent(args.parentMetaId)
+        OriginalLanguageCache.setCurrentVideoId(activeVideoId)
+    }
+
     LaunchedEffect(args.parentMetaId) {
         // Names the title for the readers that build language targets without a meta id — mpv's
         // alang/slang options and the player's subtitle-list filter.
