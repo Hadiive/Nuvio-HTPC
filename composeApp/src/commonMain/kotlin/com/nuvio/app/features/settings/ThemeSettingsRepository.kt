@@ -3,6 +3,7 @@ package com.nuvio.app.features.settings
 import com.nuvio.app.core.ui.AccentGradientDirection
 import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.BrowsePageBackgroundMode
+import com.nuvio.app.features.home.HomeDisplayMode
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.HoldToSelect
 import com.nuvio.app.core.ui.WasdNavigation
@@ -53,6 +54,11 @@ object ThemeSettingsRepository {
     private val _browsePageBackgroundMode = MutableStateFlow(BrowsePageBackgroundMode.Default)
     val browsePageBackgroundMode: StateFlow<BrowsePageBackgroundMode> =
         _browsePageBackgroundMode.asStateFlow()
+
+    private val _browsePageBackgroundHomeStyles = MutableStateFlow(DefaultBrowsePageBackgroundHomeStyles)
+    /** The Home styles (Basic, Adaptive, TV Mode) whose browsing pages draw [browsePageBackgroundMode]. */
+    val browsePageBackgroundHomeStyles: StateFlow<Set<HomeDisplayMode>> =
+        _browsePageBackgroundHomeStyles.asStateFlow()
 
     private val _liquidGlassNativeTabBarEnabled = MutableStateFlow(false)
     val liquidGlassNativeTabBarEnabled: StateFlow<Boolean> = _liquidGlassNativeTabBarEnabled.asStateFlow()
@@ -135,6 +141,7 @@ object ThemeSettingsRepository {
         _accentGradientDirection.value = AccentGradientDirection.Default
         _amoledEnabled.value = false
         _browsePageBackgroundMode.value = BrowsePageBackgroundMode.Default
+        _browsePageBackgroundHomeStyles.value = DefaultBrowsePageBackgroundHomeStyles
         _liquidGlassNativeTabBarEnabled.value = false
         _desktopColumnGuidesVisible.value = false
         _desktopSettingsFullWidth.value = false
@@ -197,6 +204,8 @@ object ThemeSettingsRepository {
         _browsePageBackgroundMode.value = BrowsePageBackgroundMode.fromStorageOrDefault(
             ThemeSettingsStorage.loadBrowsePageBackgroundMode(),
         )
+        _browsePageBackgroundHomeStyles.value =
+            parseBrowsePageBackgroundHomeStyles(ThemeSettingsStorage.loadBrowsePageBackgroundHomeStyles())
         val liquidGlassEnabled = ThemeSettingsStorage.loadLiquidGlassNativeTabBarEnabled() ?: false
         _liquidGlassNativeTabBarEnabled.value = liquidGlassEnabled
         NativeTabBridge.publishLiquidGlassEnabled(liquidGlassEnabled)
@@ -318,6 +327,14 @@ object ThemeSettingsRepository {
         if (_browsePageBackgroundMode.value == mode) return
         _browsePageBackgroundMode.value = mode
         ThemeSettingsStorage.saveBrowsePageBackgroundMode(mode.name)
+    }
+
+    fun toggleBrowsePageBackgroundHomeStyle(style: HomeDisplayMode) {
+        ensureLoaded()
+        val current = _browsePageBackgroundHomeStyles.value
+        val next = if (style in current) current - style else current + style
+        _browsePageBackgroundHomeStyles.value = next
+        ThemeSettingsStorage.saveBrowsePageBackgroundHomeStyles(formatBrowsePageBackgroundHomeStyles(next))
     }
 
     fun setLiquidGlassNativeTabBar(enabled: Boolean) {

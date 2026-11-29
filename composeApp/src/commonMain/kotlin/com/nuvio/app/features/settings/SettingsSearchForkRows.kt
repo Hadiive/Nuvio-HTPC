@@ -29,6 +29,7 @@ internal val forkSearchIcon: ImageVector get() = Icons.Rounded.Settings
 
 internal val forkSearchRows: List<ForkSearchRow> = listOf(
     ForkSearchRow(SettingsPage.Appearance, "x-appearance-browse-background", Res.string.settings_appearance_browse_background, Res.string.settings_appearance_browse_background_description, Res.string.compose_settings_page_appearance, Res.string.settings_appearance_section_display),
+    ForkSearchRow(SettingsPage.Appearance, "x-appearance-browse-background-styles", Res.string.settings_appearance_browse_background_styles, Res.string.settings_appearance_browse_background_styles_description, Res.string.compose_settings_page_appearance, Res.string.settings_appearance_section_display),
     ForkSearchRow(SettingsPage.Appearance, "x-appearance-nav-bar-glow", Res.string.settings_appearance_nav_bar_glow, Res.string.settings_appearance_nav_bar_glow_description, Res.string.compose_settings_page_appearance, Res.string.settings_appearance_section_display, desktopOnly = true),
     ForkSearchRow(SettingsPage.Appearance, "x-appearance-close-to-tray", Res.string.settings_appearance_close_to_tray, Res.string.settings_appearance_close_to_tray_description, Res.string.compose_settings_page_appearance, Res.string.settings_appearance_section_display, desktopOnly = true),
     ForkSearchRow(SettingsPage.Collections, "x-collections-focus-gifs", Res.string.settings_collections_focus_gifs, Res.string.settings_collections_focus_gifs_description, Res.string.collections_header, Res.string.collections_header),

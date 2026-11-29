@@ -46,6 +46,7 @@ import com.nuvio.app.core.ui.AccentGradientDirection
 import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.BrowsePageBackgroundMode
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import com.nuvio.app.features.home.HomeDisplayMode
 import com.nuvio.app.features.home.adaptiveAmbientActive
 import com.nuvio.app.core.ui.NuvioBottomSheetActionRow
 import com.nuvio.app.core.ui.NuvioBottomSheetDivider
@@ -99,7 +100,13 @@ import nuvio.composeapp.generated.resources.settings_appearance_app_language_she
 import nuvio.composeapp.generated.resources.settings_appearance_amoled_black
 import nuvio.composeapp.generated.resources.settings_appearance_amoled_description
 import nuvio.composeapp.generated.resources.settings_appearance_browse_background
-import nuvio.composeapp.generated.resources.settings_appearance_browse_background_ambient_disabled
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_ambient_active
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_styles
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_styles_description
+import nuvio.composeapp.generated.resources.settings_appearance_browse_background_styles_none
+import nuvio.composeapp.generated.resources.settings_home_display_mode_adaptive
+import nuvio.composeapp.generated.resources.settings_home_display_mode_basic
+import nuvio.composeapp.generated.resources.settings_home_display_mode_tv
 import nuvio.composeapp.generated.resources.settings_appearance_browse_background_gradient
 import nuvio.composeapp.generated.resources.settings_appearance_browse_background_gradient_description
 import nuvio.composeapp.generated.resources.settings_appearance_browse_background_match
@@ -344,7 +351,7 @@ internal fun LazyListScope.appearanceSettingsContent(
                 val ambientBackgroundActive = homeSettingsForBrowseBg.adaptiveAmbientActive ||
                     (homeSettingsForBrowseBg.tvModeEnabled && homeSettingsForBrowseBg.tvAmbientBackgroundEnabled)
                 val browseBackgroundDescription = if (ambientBackgroundActive) {
-                    stringResource(Res.string.settings_appearance_browse_background_ambient_disabled)
+                    stringResource(Res.string.settings_appearance_browse_background_ambient_active)
                 } else {
                     when (browseBackgroundMode) {
                         BrowsePageBackgroundMode.MatchBackground ->
@@ -373,12 +380,44 @@ internal fun LazyListScope.appearanceSettingsContent(
                         ),
                     ),
                     selectedValue = browseBackgroundMode,
-                    enabled = !ambientBackgroundActive,
                     isTablet = isTablet,
                     modifier = Modifier.settingsScrollAnchor(
                         SettingsScrollAnchor.searchKey("x-appearance-browse-background"),
                     ),
                     onSelected = ThemeSettingsRepository::setBrowsePageBackgroundMode,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                val browseBackgroundHomeStyles by remember {
+                    ThemeSettingsRepository.browsePageBackgroundHomeStyles
+                }.collectAsState()
+                // Which Home styles' browsing pages draw it. Settings, Live TV and the other panels
+                // always do, so the row only greys out when there is no background to apply.
+                SettingsMultiSelectRow(
+                    title = stringResource(Res.string.settings_appearance_browse_background_styles),
+                    description = stringResource(Res.string.settings_appearance_browse_background_styles_description),
+                    options = listOf(
+                        SettingsChoiceOption(
+                            HomeDisplayMode.Basic,
+                            stringResource(Res.string.settings_home_display_mode_basic),
+                        ),
+                        SettingsChoiceOption(
+                            HomeDisplayMode.Adaptive,
+                            stringResource(Res.string.settings_home_display_mode_adaptive),
+                        ),
+                        SettingsChoiceOption(
+                            HomeDisplayMode.TvMode,
+                            stringResource(Res.string.settings_home_display_mode_tv),
+                        ),
+                    ),
+                    selectedValues = browseBackgroundHomeStyles,
+                    emptyLabel = stringResource(Res.string.settings_appearance_browse_background_styles_none),
+                    enabled = browseBackgroundMode != BrowsePageBackgroundMode.MatchBackground,
+                    isTablet = isTablet,
+                    maxSummaryItems = 3,
+                    modifier = Modifier.settingsScrollAnchor(
+                        SettingsScrollAnchor.searchKey("x-appearance-browse-background-styles"),
+                    ),
+                    onToggle = ThemeSettingsRepository::toggleBrowsePageBackgroundHomeStyle,
                 )
                 if (liquidGlassNativeTabBarSupported) {
                     SettingsGroupDivider(isTablet = isTablet)

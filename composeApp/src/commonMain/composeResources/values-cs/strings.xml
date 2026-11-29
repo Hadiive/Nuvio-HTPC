@@ -800,6 +800,8 @@
   <string name="settings_simkl_credentials_title">Klíč API SIMKL</string>
   <string name="settings_simkl_credentials_description">Zaregistrujte aplikaci na simkl.com/settings/developer/ (Mobile, desktop &amp; browser apps) a vložte její Client ID. Jako Redirect URI použijte http://127.0.0.1/auth/simkl; tajný klíč není potřeba.</string>
   <string name="settings_simkl_client_id">ID klienta</string>
+  <string name="settings_simkl_redirect_uri_label">URI přesměrování</string>
+  <string name="settings_simkl_copy_redirect">Kopírovat přesměrování</string>
   <string name="settings_simkl_credentials_save">Uložit</string>
   <string name="settings_simkl_credentials_clear">Vymazat</string>
   <string name="settings_simkl_connect">Připojit k SIMKL</string>
@@ -1065,6 +1067,18 @@
   <string name="settings_sync_fork_local_note">Nastavení přehrávače, karet plakátů, pluginů, rozložení pro počítač a všechna ostatní nastavení specifická pro tento fork zůstávají vždy jen v tomto zařízení.</string>
   <string name="settings_appearance_amoled_black">AMOLED Černá</string>
   <string name="settings_appearance_amoled_description">Použít čistě černé pozadí pro OLED obrazovky.</string>
+  <string name="settings_appearance_browse_background">Pozadí stránek</string>
+  <string name="settings_appearance_browse_background_description">Styl pozadí pro Domů, Objevovat, Knihovnu, Hledání, katalogy, Nastavení, Živé TV, Hudbu a Kalendář. Dokud je pro Adaptivní nebo Režim TV zapnuté Ambientní pozadí, Domů, Objevovat, Knihovna a Hledání používají místo toho je.</string>
+  <string name="settings_appearance_browse_background_match">Podle pozadí</string>
+  <string name="settings_appearance_browse_background_match_description">Použít prosté pozadí motivu.</string>
+  <string name="settings_appearance_browse_background_sky">Nádech zvýraznění</string>
+  <string name="settings_appearance_browse_background_sky_description">Pozadí stránky s jemným nádechem a září ve vaší barvě zvýraznění.</string>
+  <string name="settings_appearance_browse_background_gradient">Přechod zvýraznění</string>
+  <string name="settings_appearance_browse_background_gradient_description">Pozadí podle vaší barvy zvýraznění, přechodu zvýraznění a směru přechodu.</string>
+  <string name="settings_appearance_browse_background_ambient_active">Ambientní pozadí je zapnuté, proto ho používají Domů, Objevovat, Knihovna a Hledání. Nastavení, Živé TV a ostatní stránky se dál řídí touto volbou.</string>
+  <string name="settings_appearance_browse_background_styles">Režimy zobrazení Domů</string>
+  <string name="settings_appearance_browse_background_styles_description">Režimy zobrazení Domů, ve kterých stránky Domů, Objevovat, Knihovna, Hledání a katalogy použijí toto pozadí. Nastavení, Živé TV a ostatní stránky ho používají vždy.</string>
+  <string name="settings_appearance_browse_background_styles_none">Žádné</string>
   <string name="settings_appearance_app_font">Písmo aplikace</string>
   <string name="settings_appearance_app_font_default">JetBrains Sans (součást aplikace)</string>
   <string name="settings_appearance_app_font_sheet_title">Vyberte písmo aplikace</string>

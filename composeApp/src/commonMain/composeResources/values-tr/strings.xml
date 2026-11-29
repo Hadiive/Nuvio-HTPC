@@ -800,6 +800,8 @@
   <string name="settings_simkl_credentials_title">SIMKL API Anahtarı</string>
   <string name="settings_simkl_credentials_description">simkl.com/settings/developer/ adresinde (Mobile, desktop &amp; browser apps) bir uygulama kaydet ve İstemci Kimliğini yapıştır. Yönlendirme URI'si olarak http://127.0.0.1/auth/simkl kullan; gizli anahtar gerekmez.</string>
   <string name="settings_simkl_client_id">İstemci Kimliği</string>
+  <string name="settings_simkl_redirect_uri_label">Yönlendirme URI'si</string>
+  <string name="settings_simkl_copy_redirect">Yönlendirmeyi kopyala</string>
   <string name="settings_simkl_credentials_save">Kaydet</string>
   <string name="settings_simkl_credentials_clear">Temizle</string>
   <string name="settings_simkl_connect">SIMKL ile bağlan</string>
@@ -1065,6 +1067,18 @@
   <string name="settings_sync_fork_local_note">Oynatıcı, poster kartı, plugin, masaüstü düzeni ve fork'a özgü diğer tüm ayarlar her zaman bu cihazda kalır.</string>
   <string name="settings_appearance_amoled_black">AMOLED siyah</string>
   <string name="settings_appearance_amoled_description">OLED ekranlar için saf siyah arka planlar kullan.</string>
+  <string name="settings_appearance_browse_background">Sayfa arka planı</string>
+  <string name="settings_appearance_browse_background_description">Ana Sayfa, Keşfet, Kitaplık, Arama, kataloglar, Ayarlar, Canlı TV, Müzik ve Takvim için arka plan stili. Uyarlanabilir veya TV modu için Ortam arka planı açıkken Ana Sayfa, Keşfet, Kitaplık ve Arama bunun yerine onu kullanır.</string>
+  <string name="settings_appearance_browse_background_match">Arka planla aynı</string>
+  <string name="settings_appearance_browse_background_match_description">Temanın düz arka plan rengini kullan.</string>
+  <string name="settings_appearance_browse_background_sky">Vurgu tonu</string>
+  <string name="settings_appearance_browse_background_sky_description">Vurgu renginizde yumuşak bir tonlama ve parıltıyla sayfa arka planı.</string>
+  <string name="settings_appearance_browse_background_gradient">Vurgu geçişi</string>
+  <string name="settings_appearance_browse_background_gradient_description">Arka planı vurgu renginiz, vurgu geçişi ve geçiş yönüyle biçimlendir.</string>
+  <string name="settings_appearance_browse_background_ambient_active">Ortam arka planı açık, bu yüzden Ana Sayfa, Keşfet, Kitaplık ve Arama onu kullanır. Ayarlar, Canlı TV ve diğer sayfalar bu seçimi izlemeye devam eder.</string>
+  <string name="settings_appearance_browse_background_styles">Ana Sayfa görüntüleme modları</string>
+  <string name="settings_appearance_browse_background_styles_description">Ana Sayfa, Keşfet, Kitaplık, Arama ve katalog sayfalarının bu arka planı kullandığı Ana Sayfa görüntüleme modları. Ayarlar, Canlı TV ve diğer sayfalar onu her zaman kullanır.</string>
+  <string name="settings_appearance_browse_background_styles_none">Hiçbiri</string>
   <string name="settings_appearance_app_font">Uygulama yazı tipi</string>
   <string name="settings_appearance_app_font_default">JetBrains Sans (dahili)</string>
   <string name="settings_appearance_app_font_sheet_title">Uygulama yazı tipini seç</string>

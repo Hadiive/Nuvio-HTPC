@@ -12,14 +12,15 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.math.max
 
 /**
- * How browsing pages (Home, Discover, Library, Search, Catalogs, Collections) paint their
- * background when Adaptive/TV ambient background is not active.
+ * How the app's pages paint their background (Settings > Layout > Page background): the browsing
+ * pages (Home, Discover, Library, Search, Catalogs, Collections) when Adaptive/TV ambient background
+ * is not active, and Settings, Live TV, Music, the calendar and the YouTube tab always.
  */
 enum class BrowsePageBackgroundMode {
     /** Plain theme background colour. */
     MatchBackground,
 
-    /** Same night-tinted wash and soft accent glows used on the Settings pages. */
+    /** The night-tinted wash and soft accent glows Settings was designed on. The default. */
     SettingsSky,
 
     /** Tinted gradient following the theme's accent, accent gradient end, and gradient direction. */
@@ -27,7 +28,7 @@ enum class BrowsePageBackgroundMode {
     ;
 
     companion object {
-        val Default: BrowsePageBackgroundMode = MatchBackground
+        val Default: BrowsePageBackgroundMode = SettingsSky
 
         fun fromStorageOrDefault(value: String?): BrowsePageBackgroundMode =
             entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: Default

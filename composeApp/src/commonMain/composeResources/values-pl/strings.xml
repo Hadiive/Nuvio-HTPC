@@ -800,6 +800,8 @@
   <string name="settings_simkl_credentials_title">Klucz API SIMKL</string>
   <string name="settings_simkl_credentials_description">Zarejestruj aplikację na simkl.com/settings/developer/ (Mobile, desktop &amp; browser apps) i wklej jej Client ID. Jako Redirect URI użyj http://127.0.0.1/auth/simkl; sekret nie jest potrzebny.</string>
   <string name="settings_simkl_client_id">Identyfikator klienta</string>
+  <string name="settings_simkl_redirect_uri_label">URI przekierowania</string>
+  <string name="settings_simkl_copy_redirect">Kopiuj przekierowanie</string>
   <string name="settings_simkl_credentials_save">Zapisz</string>
   <string name="settings_simkl_credentials_clear">Wyczyść</string>
   <string name="settings_simkl_connect">Połącz z SIMKL</string>
@@ -1065,6 +1067,18 @@
   <string name="settings_sync_fork_local_note">Ustawienia odtwarzacza, kart plakatów, wtyczek, układu pulpitu i wszystkie inne ustawienia specyficzne dla forka zawsze pozostają na tym urządzeniu.</string>
   <string name="settings_appearance_amoled_black">AMOLED czarny</string>
   <string name="settings_appearance_amoled_description">Użyj czystego czarnego tła dla ekranów OLED.</string>
+  <string name="settings_appearance_browse_background">Tło stron</string>
+  <string name="settings_appearance_browse_background_description">Styl tła dla stron Główna, Odkrywaj, Biblioteka, Szukaj, katalogów, Ustawień, Telewizji na żywo, Muzyki i Kalendarza. Gdy Tło ambient jest włączone w trybie Adaptacyjnym lub Trybie TV, Główna, Odkrywaj, Biblioteka i Szukaj używają właśnie jego.</string>
+  <string name="settings_appearance_browse_background_match">Jak tło</string>
+  <string name="settings_appearance_browse_background_match_description">Używa jednolitego koloru tła motywu.</string>
+  <string name="settings_appearance_browse_background_sky">Poświata akcentu</string>
+  <string name="settings_appearance_browse_background_sky_description">Tło strony z delikatnym nalotem i poświatą w kolorze akcentu.</string>
+  <string name="settings_appearance_browse_background_gradient">Gradient akcentu</string>
+  <string name="settings_appearance_browse_background_gradient_description">Tło z koloru akcentu, gradientu akcentu i kierunku gradientu.</string>
+  <string name="settings_appearance_browse_background_ambient_active">Tło ambient jest włączone, więc używają go Główna, Odkrywaj, Biblioteka i Szukaj. Ustawienia, Telewizja na żywo i pozostałe strony nadal stosują ten wybór.</string>
+  <string name="settings_appearance_browse_background_styles">Tryby wyświetlania strony Główna</string>
+  <string name="settings_appearance_browse_background_styles_description">Tryby wyświetlania strony Główna, w których strony Główna, Odkrywaj, Biblioteka, Szukaj i katalogi używają tego tła. Ustawienia, Telewizja na żywo i pozostałe strony używają go zawsze.</string>
+  <string name="settings_appearance_browse_background_styles_none">Brak</string>
   <string name="settings_appearance_app_font">Czcionka aplikacji</string>
   <string name="settings_appearance_app_font_default">JetBrains Sans (wbudowana)</string>
   <string name="settings_appearance_app_font_sheet_title">Wybierz czcionkę aplikacji</string>

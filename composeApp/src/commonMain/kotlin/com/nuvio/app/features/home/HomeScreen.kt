@@ -2276,11 +2276,17 @@ fun HomeScreen(
     // into it and the shelf scrim easing off instead of ending on black.
     val tvAmbientBackgroundEnabled =
         tvModeEnabled && homeSettingsUiState.tvAmbientBackgroundEnabled
-    val browseBackgroundMode by remember { ThemeSettingsRepository.browsePageBackgroundMode }.collectAsStateWithLifecycle()
-    val ambientBackgroundActiveForMode = homeSettingsUiState.adaptiveAmbientActive ||
-        (homeSettingsUiState.tvModeEnabled && homeSettingsUiState.tvAmbientBackgroundEnabled)
-    val customBrowseBackgroundActive =
-        browseBackgroundMode != BrowsePageBackgroundMode.MatchBackground && !ambientBackgroundActiveForMode
+    val browseBackgroundSetting by remember { ThemeSettingsRepository.browsePageBackgroundMode }.collectAsStateWithLifecycle()
+    val browseBackgroundHomeStyles by remember {
+        ThemeSettingsRepository.browsePageBackgroundHomeStyles
+    }.collectAsStateWithLifecycle()
+    // Plain while ambient is active or the current Home style is not ticked under Page background.
+    val browseBackgroundMode = com.nuvio.app.features.settings.effectiveBrowsePageBackgroundMode(
+        mode = browseBackgroundSetting,
+        homeStyles = browseBackgroundHomeStyles,
+        homeSettings = homeSettingsUiState,
+    )
+    val customBrowseBackgroundActive = browseBackgroundMode != BrowsePageBackgroundMode.MatchBackground
     val heroFocusable = showHeroSlot
     // Frame-budget reporting. The label carries both axes that change what a browsing frame costs:
     // the tab (Home/Search/Library/Discover render different row sets) and the display mode, which

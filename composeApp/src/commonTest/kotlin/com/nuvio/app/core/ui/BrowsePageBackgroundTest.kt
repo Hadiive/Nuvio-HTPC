@@ -11,8 +11,8 @@ class BrowsePageBackgroundTest {
 
     @Test
     fun fromStorageOrDefaultResolvesAllModesAndFallsBack() {
-        assertEquals(BrowsePageBackgroundMode.MatchBackground, BrowsePageBackgroundMode.fromStorageOrDefault(null))
-        assertEquals(BrowsePageBackgroundMode.MatchBackground, BrowsePageBackgroundMode.fromStorageOrDefault("unknown"))
+        assertEquals(BrowsePageBackgroundMode.SettingsSky, BrowsePageBackgroundMode.fromStorageOrDefault(null))
+        assertEquals(BrowsePageBackgroundMode.SettingsSky, BrowsePageBackgroundMode.fromStorageOrDefault("unknown"))
         assertEquals(BrowsePageBackgroundMode.MatchBackground, BrowsePageBackgroundMode.fromStorageOrDefault("MatchBackground"))
         assertEquals(BrowsePageBackgroundMode.SettingsSky, BrowsePageBackgroundMode.fromStorageOrDefault("SettingsSky"))
         assertEquals(BrowsePageBackgroundMode.AccentGradient, BrowsePageBackgroundMode.fromStorageOrDefault("accentgradient"))

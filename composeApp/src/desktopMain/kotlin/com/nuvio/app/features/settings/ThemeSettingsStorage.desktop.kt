@@ -21,6 +21,7 @@ internal actual object ThemeSettingsStorage {
     private const val accentGradientDirectionKey = "accent_gradient_direction"
     private const val amoledEnabledKey = "amoled_enabled"
     private const val browsePageBackgroundModeKey = "browse_page_background_mode"
+    private const val browsePageBackgroundHomeStylesKey = "browse_page_background_home_styles"
     private const val liquidGlassNativeTabBarEnabledKey = "liquid_glass_native_tab_bar_enabled"
     private const val desktopColumnGuidesVisibleKey = "desktop_column_guides_visible"
     private const val desktopSettingsFullWidthKey = "desktop_settings_full_width"
@@ -118,6 +119,13 @@ internal actual object ThemeSettingsStorage {
 
     actual fun saveBrowsePageBackgroundMode(modeName: String) {
         store.putString(ProfileScopedKey.of(browsePageBackgroundModeKey), modeName)
+    }
+
+    actual fun loadBrowsePageBackgroundHomeStyles(): String? =
+        store.getString(ProfileScopedKey.of(browsePageBackgroundHomeStylesKey))
+
+    actual fun saveBrowsePageBackgroundHomeStyles(styleNames: String) {
+        store.putString(ProfileScopedKey.of(browsePageBackgroundHomeStylesKey), styleNames)
     }
 
     actual fun loadLiquidGlassNativeTabBarEnabled(): Boolean? =
