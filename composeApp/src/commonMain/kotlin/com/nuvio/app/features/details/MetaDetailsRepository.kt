@@ -74,7 +74,17 @@ object MetaDetailsRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _uiState = MutableStateFlow(MetaDetailsUiState())
     val uiState: StateFlow<MetaDetailsUiState> = _uiState.asStateFlow()
+    @Volatile
     private var activeRequestKey: String? = null
+
+    /**
+     * Whether [uiState] is the details route [type]/[id]'s own load. Its meta often carries the
+     * addon's id rather than the route's (a `tmdb:194764` route loads `tt15435876`), so comparing
+     * ids alone misses it: the screen then fell back to [peek]'s cache and the seed, and showed the
+     * seed's artwork, then the cache's base record (TMDB artwork, before the TVDB pass), then the
+     * final page (2026-11-28, The Penguin from Discover).
+     */
+    fun stateBelongsTo(type: String, id: String): Boolean = activeRequestKey == "$type:$id"
     // Bounded so a long session of browsing detail pages can't grow this map without limit.
     // Confined to the Main dispatcher (see `scope`), so a plain insertion-order LinkedHashMap that
     // drops its eldest entry past the cap is safe.
@@ -292,7 +302,9 @@ object MetaDetailsRepository {
             return
         }
 
-        if (currentState.meta?.type == type && currentState.meta.id == id && !currentState.isLoading && !currentState.isSeed) {
+        val currentMetaIsThisRoute = currentState.meta != null &&
+            ((currentState.meta.type == type && currentState.meta.id == id) || activeRequestKey == requestKey)
+        if (currentMetaIsThisRoute && !currentState.isLoading && !currentState.isSeed) {
             log.d { "Skipping reload for cached meta — type=$type id=$id" }
             activeRequestKey = requestKey
             return
@@ -341,55 +353,72 @@ object MetaDetailsRepository {
             // 1) Runs concurrently instead of waiting 400-700ms behind the addon HTTP call.
             // 2) Uses the exact same SingleSeason trailer scope as publishProgressively's firstPass,
             //    so decorateAddonMeta hits TmdbMetadataService's enrichmentCache with zero extra calls.
-            // 3) Immediately patches the visible seed's final backdrop/logo as soon as TMDB responds.
+            //    The addon path waits for this TMDB part only ([tmdbWarm]), never for TVDB.
+            // 3) Patches the visible seed's missing backdrop/logo once TMDB (and TVDB) respond.
             val tmdbSettingsSnapshot = TmdbSettingsRepository.snapshot()
             val isTvTypeForWarm = type.equals("series", ignoreCase = true) || type.equals("anime", ignoreCase = true)
             val tvdbActiveForWarm = tmdbSettingsSnapshot.heroImageSource == HeroImageSource.TmdbMoviesTvdbShows &&
                 isTvTypeForWarm &&
                 TvdbSettingsRepository.snapshot().hasApiKey
-            val tmdbWarmJob = if (tmdbSettingsSnapshot.enabled && tmdbSettingsSnapshot.hasApiKey) {
-                launch(Dispatchers.Default) {
-                    val stub = seedMeta?.copy(id = metaLookupId, type = type)
-                        ?: MetaDetails(id = metaLookupId, type = type, name = "")
+            val tmdbWarmEnabled = tmdbSettingsSnapshot.enabled && tmdbSettingsSnapshot.hasApiKey
+            val warmStub = seedMeta?.copy(id = metaLookupId, type = type)
+                ?: MetaDetails(id = metaLookupId, type = type, name = "")
+            val tmdbWarm = if (tmdbWarmEnabled) {
+                async(Dispatchers.Default) {
+                    withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
+                        runCatching {
+                            TmdbMetadataService.enrichMeta(
+                                meta = warmStub,
+                                fallbackItemId = metaLookupId,
+                                settings = tmdbSettingsSnapshot,
+                                trailerScope = TmdbMetadataService.TrailerScope.SingleSeason(
+                                    preferredTrailerSeason(metaLookupId),
+                                ),
+                                includeEpisodes = false,
+                            )
+                        }.getOrNull()
+                    }
+                }
+            } else {
+                null
+            }
+            // Null when TVDB was not asked, failed or timed out; a value (whose images may be null:
+            // not on TVDB) when it answered. Only an answer says what the final load will show.
+            val tvdbWarm = if (tmdbWarmEnabled && tvdbActiveForWarm) {
+                async(Dispatchers.Default) {
+                    val knownTvdbId = warmStub.tvdbId?.trim()?.takeIf(String::isNotBlank)
                     val externalIdForWarm = metaLookupId.split("_").firstOrNull { it.startsWith("tt", ignoreCase = true) }
                         ?: metaLookupId
-                    val (warmed, tvdbImages) = coroutineScope {
-                        val tmdbDeferred = async {
-                            withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
-                                TmdbMetadataService.enrichMeta(
-                                    meta = stub,
-                                    fallbackItemId = metaLookupId,
-                                    settings = tmdbSettingsSnapshot,
-                                    trailerScope = TmdbMetadataService.TrailerScope.SingleSeason(
-                                        preferredTrailerSeason(metaLookupId),
-                                    ),
-                                    includeEpisodes = false,
-                                )
-                            }
-                        }
-                        val tvdbDeferred = if (tvdbActiveForWarm) {
-                            async {
-                                runCatching {
-                                    val knownTvdbId = stub.tvdbId?.trim()?.takeIf(String::isNotBlank)
-                                    if (knownTvdbId != null) {
-                                        TvdbImageService.fetchWithKnownTvdbId(knownTvdbId)
-                                    } else if (stub.imdbTmdbIdentityTrusted) {
-                                        TvdbImageService.fetch(type, externalIdForWarm)
-                                    } else {
-                                        null
-                                    }
-                                }.getOrNull()
-                            }
-                        } else {
-                            null
-                        }
-                        tmdbDeferred.await() to tvdbDeferred?.await()
+                    if (knownTvdbId == null && !warmStub.imdbTmdbIdentityTrusted) return@async null
+                    withTimeoutOrNull(TVDB_WARM_TIMEOUT_MS) {
+                        runCatching {
+                            TvdbWarmAnswer(
+                                if (knownTvdbId != null) {
+                                    TvdbImageService.fetchWithKnownTvdbId(knownTvdbId)
+                                } else {
+                                    TvdbImageService.fetch(type, externalIdForWarm)
+                                },
+                            )
+                        }.getOrNull()
                     }
+                }
+            } else {
+                null
+            }
+            if (tmdbWarm != null) {
+                launch(Dispatchers.Default) {
+                    val warmed = tmdbWarm.await()
+                    val tvdbAnswer = tvdbWarm?.await()
+                    val tvdbImages = tvdbAnswer?.images
                     if (warmed == null && tvdbImages == null) return@launch
+                    // With TVDB artwork on for this show, TMDB's backdrop/logo is what the final
+                    // load shows only when TVDB answered without one. If TVDB did not answer, the
+                    // final load may still find it, so paint nothing rather than swap later.
+                    val tmdbArtworkIsFinal = !tvdbActiveForWarm || tvdbAnswer != null
                     val warmBg = tvdbImages?.backdrop?.takeIf { it.isNotBlank() }
-                        ?: warmed?.background?.takeIf { it.isNotBlank() }
+                        ?: warmed?.background?.takeIf { it.isNotBlank() && tmdbArtworkIsFinal }
                     val warmLogo = tvdbImages?.logo?.takeIf { it.isNotBlank() }
-                        ?: warmed?.logo?.takeIf { it.isNotBlank() }
+                        ?: warmed?.logo?.takeIf { it.isNotBlank() && tmdbArtworkIsFinal }
                     withContext(Dispatchers.Main) {
                         val state = _uiState.value
                         if (activeRequestKey != requestKey || !state.isSeed) return@withContext
@@ -412,8 +441,6 @@ object MetaDetailsRepository {
                         }
                     }
                 }
-            } else {
-                null
             }
 
             var supplementalMeta: MetaDetails? = null
@@ -435,7 +462,7 @@ object MetaDetailsRepository {
                     }
                     // Wait for the in-flight TMDB warm job (if still running) so firstPass hits
                     // enrichmentCache instead of issuing a duplicate concurrent TMDB request.
-                    tmdbWarmJob?.join()
+                    tmdbWarm?.join()
                     publishProgressively(
                         requestKey = requestKey,
                         raw = raw,
@@ -448,7 +475,7 @@ object MetaDetailsRepository {
                     return@launch
                 }
             }
-            tmdbWarmJob?.join()
+            tmdbWarm?.join()
 
             val tmdbMeta = tryFetchTmdbFallbackMeta(type = type, id = id)
             if (tmdbMeta != null) {
@@ -491,7 +518,7 @@ object MetaDetailsRepository {
         val currentMeta = _uiState.value
             .takeUnless { it.isSeed }
             ?.meta
-            ?.takeIf { it.type == type && it.id == id }
+            ?.takeIf { (it.type == type && it.id == id) || stateBelongsTo(type, id) }
         if (currentMeta != null) return currentMeta
 
         val metaScreenSettingsFingerprint = buildMetaScreenSettingsFingerprint(MdbListSettingsRepository.snapshot())
@@ -1288,6 +1315,8 @@ object MetaDetailsRepository {
     /** Parsed records only, no decoration; a launch touches ~100 distinct meta URLs. */
     private const val RECENT_PARSE_LIMIT = 160
     private const val TMDB_ENRICH_TIMEOUT_MS = 5_000L
+    /** The details warm-up's TVDB lookup; past this the seed keeps waiting for the final load. */
+    private const val TVDB_WARM_TIMEOUT_MS = 5_000L
     private const val TVDB_AIR_TIME_TIMEOUT_MS = 4_000L
 
     /**
@@ -1718,6 +1747,7 @@ object MetaDetailsRepository {
         // every season is two TMDB requests (episodes, trailers), and waiting for all of them held a
         // 20-season page for ~2.5 s (2026-10-19, Law & Order).
         val prioritySeasons = prioritySeasonsFor(raw, metaLookupId)
+        var shownFull: MetaDetails? = null
         val full = coroutineScope {
             val fullDecoration = async(Dispatchers.Default) {
                 decorateAddonMeta(
@@ -1764,6 +1794,8 @@ object MetaDetailsRepository {
                     }
                 }
                 _uiState.value = MetaDetailsUiState(isLoading = true, meta = shown.withUnreleasedFilter())
+                // In time, the shown page is the full record through the artwork pass already.
+                if (inTime != null) shownFull = shown
             }
             inTime ?: fullDecoration.await()
         }
@@ -1774,6 +1806,7 @@ object MetaDetailsRepository {
             fallbackItemType = type,
             mdbListSettings = mdbListSettings,
             metaScreenSettingsFingerprint = metaScreenSettingsFingerprint,
+            artworkResolved = shownFull,
         )
         if (prioritySeasons != null) {
             seasonCompletions[requestKey] = SeasonCompletion(
@@ -1897,15 +1930,31 @@ object MetaDetailsRepository {
         fallbackItemType: String,
         mdbListSettings: com.nuvio.app.features.mdblist.MdbListSettings,
         metaScreenSettingsFingerprint: String,
+        /** [meta] already through the artwork-only pass (the progressive load's shown page). */
+        artworkResolved: MetaDetails? = null,
     ) {
-        val cachedEntry = CachedMetaEntry(baseMeta = meta)
+        // The cache's base record is what a revisit, or a skipped full pass, shows first, so it
+        // carries the page's final artwork (TVDB, Metahub) rather than the addon/TMDB backdrop and
+        // logo [meta] still has: otherwise those show for a moment and are swapped out.
+        val base = artworkResolved ?: withContext(Dispatchers.Default) {
+            enrichForMetaScreen(
+                requestKey = requestKey,
+                meta = meta,
+                fallbackItemId = fallbackItemId,
+                fallbackItemType = fallbackItemType,
+                settings = mdbListSettings,
+                settingsFingerprint = metaScreenSettingsFingerprint,
+                artworkOnly = true,
+            )
+        }
+        val cachedEntry = CachedMetaEntry(baseMeta = base)
         cachedMetaByRequestKey[requestKey] = cachedEntry
         // The user may have opened another title while this one loaded (a progressive load's
         // second pass runs for seconds): the cache still takes the result, the screen does not.
         val stillActive = { activeRequestKey == requestKey }
 
         if (!shouldEnrichForMetaScreen(meta, fallbackItemId, mdbListSettings)) {
-            if (stillActive()) _uiState.value = MetaDetailsUiState(meta = meta.withUnreleasedFilter())
+            if (stillActive()) _uiState.value = MetaDetailsUiState(meta = base.withUnreleasedFilter())
             return
         }
 
@@ -2338,3 +2387,6 @@ object MetaDetailsRepository {
 private fun isMetahubUrl(url: String): Boolean = url.contains("metahub.space")
 
 private const val LIGHTWEIGHT_MERGE_VERSION = 3
+
+/** TVDB answered the details warm-up; [images] is null when the show is not on TVDB. */
+private class TvdbWarmAnswer(val images: TvdbImageService.TvdbImages?)

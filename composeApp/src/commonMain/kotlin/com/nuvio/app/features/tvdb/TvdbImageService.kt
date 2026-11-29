@@ -56,11 +56,15 @@ object TvdbImageService {
     private var loginRetryAfterMs: Long = 0L
     private const val LOGIN_RETRY_AFTER_MS = 60_000L
 
+    // Access-ordered, so even a read reorders the map: synchronized as well as behind each cache's
+    // mutex, because clearCache() is not suspending and clears them without taking the mutexes.
     private fun <K, V> boundedLruMap(maxEntries: Int): MutableMap<K, V> =
-        object : LinkedHashMap<K, V>(32, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean =
-                size > maxEntries
-        }
+        java.util.Collections.synchronizedMap(
+            object : LinkedHashMap<K, V>(32, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean =
+                    size > maxEntries
+            },
+        )
 
     // Image cache keyed by "tvdb:{numericId}"
     private val imageCache = boundedLruMap<String, TvdbImages>(500)

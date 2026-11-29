@@ -271,7 +271,11 @@ fun MetaDetailsScreen(
     val startupOverlay by StartupOverlayCoordinator.visibleOverlay.collectAsStateWithLifecycle()
     val streamPickerRequest by StreamPickerController.request.collectAsStateWithLifecycle()
     val streamPickerClosedCount by StreamPickerController.closedCount.collectAsStateWithLifecycle()
-    val matchingUiMeta = uiState.meta?.takeIf { it.type == type && it.id == id }
+    // By request, not only by id: the loaded record often carries the addon's id (tt…) on a tmdb:
+    // route, and missing it here showed the seed and the cache's records in turn instead.
+    val matchingUiMeta = uiState.meta?.takeIf {
+        (it.type == type && it.id == id) || MetaDetailsRepository.stateBelongsTo(type, id)
+    }
     val cachedFullMeta = if (matchingUiMeta == null) MetaDetailsRepository.peek(type, id) else null
     val seedFallbackMeta = if (matchingUiMeta == null && cachedFullMeta == null) {
         MetaDetailsRepository.peekSeed(type, id)
@@ -1146,8 +1150,10 @@ fun MetaDetailsScreen(
                     heroTrailerManualPlayback = false
                     heroTrailerDismissed = true
                 }
+                // "anime" too: the repository treats it as TV (Kitsu addons), and an anime seed
+                // with no episodes yet must not start the bare show id.
                 val isSeriesLikeMeta = remember(meta.type, hasEpisodes) {
-                    hasEpisodes || meta.type.trim().lowercase() in setOf("series", "show", "tv", "tvshow")
+                    hasEpisodes || meta.type.trim().lowercase() in setOf("series", "show", "tv", "tvshow", "anime")
                 }
                 val onPrimaryPlayClick: () -> Unit = primaryPlay@{
                     // While a series seed is still hydrating its episode list, ignore Play clicks

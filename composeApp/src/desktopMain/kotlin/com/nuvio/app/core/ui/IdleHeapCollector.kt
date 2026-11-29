@@ -347,7 +347,9 @@ internal object HeapDumpOnHighLiveSet {
  */
 internal object IdleHeapCollector {
     private const val CheckIntervalMs = 250L
-    private const val IdleInputMs = 1_500L
+    // 1.5 s was tried on 2026-11-28 and put back: with the 10 s artwork rule a ~150 ms full GC
+    // could start 1.5 s after a key press, while a hero trailer or a page transition was starting.
+    private const val IdleInputMs = 2_500L
     private const val MinIntervalMs = 20_000L
     private const val ArtworkFastMinIntervalMs = 10_000L
     // Growth thresholds come from Settings -> Advanced -> Memory use (MemoryUse). Low on purpose: an

@@ -30,6 +30,8 @@ class IdleHeapCollectorTest {
     @Test
     fun `waits out input, animation, playback, small growth and recent runs`() {
         assertFalse(collect(sinceInputMs = 1_000))
+        // Not even the fast artwork rule runs within 2.5 s of a key press.
+        assertFalse(collect(sinceInputMs = 2_000, sinceLastRunMs = 11_000, sinceLastFullMs = 11_000, decodedArtworkBytes = 140 * mb))
         assertFalse(collect(motionQuietMs = 0))
         assertFalse(collect(playbackActive = true))
         assertFalse(collect(grownBytes = 32 * mb))

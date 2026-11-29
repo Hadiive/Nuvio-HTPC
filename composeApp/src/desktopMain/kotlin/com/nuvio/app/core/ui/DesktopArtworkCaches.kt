@@ -27,11 +27,11 @@ internal class DesktopArtworkMemoryCache(
      * Keys of the large (hero-size) bitmaps currently cached, least recently used first.
      *
      * A full hero backdrop is 18–33 MB; a few of them fill the whole budget and evict hundreds of
-     * posters (Docs/plans/image-memory-plan.md, option 2). Balanced keeps six: the focused hero, the
-     * four cards one key press away that HeroBackdropPrefetcher decodes ahead (the one just left is
-     * among them), and one spare so a seventh request does not evict a neighbour. Lean keeps 4,
-     * Generous 10 ([MemoryUse.largeArtworkEntries]). Re-showing an evicted backdrop costs a
-     * ~110 ms decode from the disk cache.
+     * posters (Docs/plans/image-memory-plan.md, option 2). Lean keeps 2, Balanced 3, Generous 6
+     * ([MemoryUse.largeArtworkEntries]; 4/6/10 until 2026-11-28): the focused hero, one spare, and
+     * the rest for the neighbours HeroBackdropPrefetcher decodes ahead, which it trims to fit
+     * (HeroBackdropPrefetcher.neighbourBudget: none on Lean, the next card on Balanced, all four on
+     * Generous). Re-showing an evicted backdrop costs a ~110 ms decode from the disk cache.
      */
     private val largeKeys = LinkedHashSet<MemoryCache.Key>()
 

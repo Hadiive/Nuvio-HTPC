@@ -2632,7 +2632,10 @@ val nativeCompile = tasks.register<Exec>("nativeCompile") {
             add("-H:NativeLinkerOption=/ENTRY:mainCRTStartup")
             add("-H:NativeLinkerOption=${slashes(resFile)}")
             // The JVM build's -Xmx1g equivalent. MaxNewSize 512m was tried (2026-10-16): peak
-            // private memory 1.5 -> 2.2 GB and no fewer stalls of 200 ms or more, so 192m.
+            // private memory 1.5 -> 2.2 GB and no fewer stalls of 200 ms or more, so 192m. Cut to
+            // 96m on 2026-11-28 to lower resident memory; not yet measured. A young generation half
+            // the size collects twice as often and promotes more, so compare (FullGc) natural
+            // counts and (FrameStall) lines against a 192m session before keeping it.
             // -H:-RemoveLoopSafepoints was tried too and made no difference.
             add("-R:MaxHeapSize=1g")
             add("-R:MaxNewSize=96m")
@@ -2648,8 +2651,9 @@ val nativeCompile = tasks.register<Exec>("nativeCompile") {
             // full GCs, and unused chunks still return to the OS after leaving Live TV.
             // With the compact image disk cache (-77 MB), lazy plugin JS, idle DesktopStorage
             // eviction, and MDBList/AnimeIdMapping compaction, baseline live heap is ~70-90 MB
-            // (and ~180-200 MB with Live TV), so 512m floor leaves generous headroom without
-            // pinning 768m up front.
+            // (and ~180-200 MB with Live TV), so a 512m floor left generous headroom without
+            // pinning 768m up front. Lowered to 256m on 2026-11-28 (not yet measured): Live TV's
+            // ~200 MB now sits near the floor, so watch for back-to-back natural full GCs there.
             add("-R:InitialCollectionPolicy=Proportionate")
             add("-R:MinHeapSize=256m")
             // Objects are promoted after surviving 3 young collections instead of up to 15 (the
