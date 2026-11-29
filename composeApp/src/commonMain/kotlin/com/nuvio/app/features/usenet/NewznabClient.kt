@@ -104,7 +104,7 @@ class NewznabClient(
     /** States are keyed by the endpoint and key, which identify the account behind the indexer. */
     private fun key(indexer: UsenetIndexer) = indexer.endpoint + "|" + indexer.apiKey
 
-    private fun searchCacheKey(indexer: UsenetIndexer, request: UsenetSearchRequest, results: Int): String =
+    internal fun searchCacheKey(indexer: UsenetIndexer, request: UsenetSearchRequest, results: Int): String =
         "${key(indexer)}|${indexer.searchMode}|$results|$request"
 
     /** Returns cached releases for this indexer and title if fresh, or null when a live search is needed. */
@@ -282,8 +282,10 @@ class NewznabClient(
                 Result.failure(e)
             }
         }
+        fun checked(found: List<UsenetRelease>): List<UsenetRelease> =
+            if (request.series) NewznabProtocol.seriesResultsOf(request, found) else found
         val url = NewznabProtocol.searchUrl(indexer, request, caps, byTitle = byTitle)
-            ?: return@coroutineScope season.await().getOrThrow()
+            ?: return@coroutineScope checked(season.await().getOrThrow())
         val episode = try {
             pages(indexer, url, request, caps, results, byTitle = byTitle)
                 .filter { NewznabProtocol.matches(it, request, NewznabProtocol.isIdSearch(url)) }
@@ -291,9 +293,9 @@ class NewznabClient(
             throw e
         } catch (e: Exception) {
             // When the season answered, a failed or paused episode search still shows its releases.
-            return@coroutineScope season.await().getOrNull()?.takeIf { it.isNotEmpty() } ?: throw e
+            return@coroutineScope season.await().getOrNull()?.let(::checked)?.takeIf { it.isNotEmpty() } ?: throw e
         }
-        (episode + season.await().getOrDefault(emptyList())).distinctBy { it.nzbUrl }
+        checked((episode + season.await().getOrDefault(emptyList())).distinctBy { it.nzbUrl })
     }
 
     /** Checks the endpoint and the key: caps alone prove nothing, a one-result search uses the key. */

@@ -18,6 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -239,6 +241,13 @@ internal object StreamPrefetchService {
             return
         }
 
+        val canPrefetchUsenet =
+            com.nuvio.app.features.usenet.BuiltInUsenet.canPrefetch(target.type, effectiveVideoId)
+        if (!canPrefetchUsenet && !StreamSearchService.hasSearchableProviders(target.type, effectiveVideoId)) {
+            log.d { "prefetch skipped (no searchable providers) for $contentKey" }
+            return
+        }
+
         if (!consumeSweepBudget(now)) {
             log.d { "prefetch skipped (${PrefetchDecision.BudgetReached}) for $contentKey" }
             return
@@ -265,23 +274,40 @@ internal object StreamPrefetchService {
             }
         }
 
-        val groups = try {
-            StreamSearchService.searchGrouped(
-                type = target.type,
-                videoId = target.videoId,
-                parentMetaId = target.parentMetaId,
-                season = target.season,
-                episode = target.episode,
-                // One title, queried the way the streams screen would query it. Pacing this would
-                // only make it slower without making it lighter — the request count is identical.
-                pacing = ProviderPacing.Concurrent,
-                observer = observer,
-            )
-        } finally {
-            // Belt and braces: anything still claimed here never reached onProviderFinished, and a
-            // waiter blocked on a claim nobody completes is worse than one that fetches for itself.
-            val stranded = synchronized(claimed) { claimed.toList().also { claimed.clear() } }
-            stranded.forEach { StreamPrefetchCache.releaseInFlight(contentKey, it, null) }
+        val (groups, usenetGroup) = coroutineScope {
+            val usenetDeferred = if (canPrefetchUsenet) {
+                async {
+                    runCatchingUnlessCancelled {
+                        com.nuvio.app.features.usenet.BuiltInUsenet.prefetch(
+                            type = target.type,
+                            videoId = effectiveVideoId,
+                            season = effectiveSeason,
+                            episode = effectiveEpisode,
+                        )
+                    }.getOrNull()
+                }
+            } else {
+                null
+            }
+            val addonGroups = try {
+                StreamSearchService.searchGrouped(
+                    type = target.type,
+                    videoId = target.videoId,
+                    parentMetaId = target.parentMetaId,
+                    season = target.season,
+                    episode = target.episode,
+                    // One title, queried the way the streams screen would query it. Pacing this would
+                    // only make it slower without making it lighter — the request count is identical.
+                    pacing = ProviderPacing.Concurrent,
+                    observer = observer,
+                )
+            } finally {
+                // Belt and braces: anything still claimed here never reached onProviderFinished, and a
+                // waiter blocked on a claim nobody completes is worse than one that fetches for itself.
+                val stranded = synchronized(claimed) { claimed.toList().also { claimed.clear() } }
+                stranded.forEach { StreamPrefetchCache.releaseInFlight(contentKey, it, null) }
+            }
+            addonGroups to usenetDeferred?.await()
         }
 
         var stored = 0
@@ -314,6 +340,11 @@ internal object StreamPrefetchService {
             )
             stored += annotated.streams.size
         }
+        val usenetStored = usenetGroup?.streams?.size ?: 0
+        if (usenetGroup != null && usenetStored > 0) {
+            annotatedGroups += usenetGroup
+            stored += usenetStored
+        }
         // A Continue Watching card's answers are offered to the long-lived cache too; its gates
         // decide. Failed providers are left out, empty answers kept, as for the prefetch cache.
         CwStreamCache.offer(
@@ -321,8 +352,9 @@ internal object StreamPrefetchService {
             answers = groups.filter { it.error == null }.associate { it.addonId.toCacheProviderId() to it.streams },
         )
 
+        val providerCount = groups.count { it.streams.isNotEmpty() } + if (usenetStored > 0) 1 else 0
         log.i {
-            "prefetched $stored streams across ${groups.count { it.streams.isNotEmpty() }} providers " +
+            "prefetched $stored streams across $providerCount providers " +
                 "for $contentKey (${target.trigger})"
         }
 
