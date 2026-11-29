@@ -7877,8 +7877,8 @@ private:
             : (!trim(language).empty()
                 ? trim(language)
                 : (type == "sub" ? "Subtitle " + std::to_string(index + 1) : "Track " + std::to_string(index + 1)));
-        std::string codecName = codecDisplayName(codec);
-        if (codecName.empty()) codecName = codecDisplayName(decoderDescription);
+        std::string codecName = type == "sub" ? "" : codecDisplayName(codec);
+        if (type != "sub" && codecName.empty()) codecName = codecDisplayName(decoderDescription);
         std::string channelName = type == "audio" ? channelLayoutName(channels, channelCount) : "";
 
         std::vector<std::string> details;

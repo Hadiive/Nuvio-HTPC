@@ -2389,6 +2389,7 @@ internal class NativePlayerController(
                     language = track.language,
                     trackId = track.id,
                 ),
+                formatBadge = com.nuvio.app.features.player.subtitleFormatBadgeForCodec(track.codec),
             )
         }
 
@@ -4357,6 +4358,8 @@ private fun StringBuilder.appendAddonSubtitleItemJson(item: PlayerControlAddonSu
     append(',')
     appendJsonField("addonName", item.addonName)
     append(',')
+    appendJsonField("formatBadge", item.formatBadge)
+    append(',')
     appendJsonField("isSelected", item.isSelected)
     append(',')
     appendJsonField("isDownloading", item.isDownloading)
@@ -4382,6 +4385,12 @@ private fun StringBuilder.appendBuiltInSubtitleItemJson(item: PlayerControlBuilt
     appendJsonField("index", item.index)
     append(',')
     appendJsonField("label", item.label)
+    append(',')
+    appendJsonField("id", item.id)
+    append(',')
+    appendJsonField("languageLabel", item.languageLabel)
+    append(',')
+    appendJsonField("formatBadge", item.formatBadge)
     append(',')
     appendJsonField("isSelected", item.isSelected)
     append('}')
