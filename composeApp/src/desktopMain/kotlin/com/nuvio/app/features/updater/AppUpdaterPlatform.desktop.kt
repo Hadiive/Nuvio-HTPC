@@ -3,6 +3,7 @@ package com.nuvio.app.features.updater
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.build.AppVersionPolicy
 import com.nuvio.app.core.storage.DesktopStorage
+import com.nuvio.app.core.ui.explorerSelectCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -271,7 +272,7 @@ private const val devBuildMarkerName = "dev-build"
  * can't be recovered) whenever a precondition isn't met, so the caller can fall back to manual.
  */
 private fun applyPortableUpdateInPlace(archive: File): Boolean {
-    val target = inPlaceTarget() ?: return false
+    val target = inPlaceTarget(logSkips = true) ?: return false
     val stagingDir = File(target.updatesDir, "staged")
     deleteRecursively(stagingDir)
     stagingDir.mkdirs()
@@ -293,17 +294,22 @@ private fun applyPortableUpdateInPlace(archive: File): Boolean {
 /** Where an in-place swap would write, or null when one isn't possible from this run. */
 private class InPlaceTarget(val installRoot: File, val updatesDir: File)
 
-private fun inPlaceTarget(): InPlaceTarget? {
-    val installRoot = resolveInstallRoot() ?: run {
-        updaterLog.i { "In-place update skipped: could not resolve install root" }
+/**
+ * [logSkips]: say why in the log when there is none. Only the install step asks: the size
+ * estimate and the delta download also call this, before anyone has pressed Install, and their
+ * copies of the same line read as if the install had already been refused.
+ */
+private fun inPlaceTarget(logSkips: Boolean = false): InPlaceTarget? {
+    fun skipped(reason: () -> String): InPlaceTarget? {
+        if (logSkips) updaterLog.i { "In-place update skipped: ${reason()}" }
         return null
     }
+    val installRoot = resolveInstallRoot() ?: return skipped { "could not resolve install root" }
     // A build folder (gradlew createNativeDistributable writes this marker; the release zip leaves
     // it out) is never swapped for a downloaded release: it is a stamped nightly, so it is offered
     // updates like any install, and the swap would replace the build under test.
     if (File(installRoot, devBuildMarkerName).isFile) {
-        updaterLog.i { "In-place update skipped: ${installRoot.absolutePath} is a development build" }
-        return null
+        return skipped { "${installRoot.absolutePath} is a development build" }
     }
     val updatesDir = portableUpdatesDirectory()
 
@@ -311,14 +317,12 @@ private fun inPlaceTarget(): InPlaceTarget? {
     // folder) can't be represented reliably in a batch console, and `%`, `!` or `"` in a path would
     // be expanded or break the quoting, so hand those off to manual.
     if (!installRoot.absolutePath.isBatchSafe() || !updatesDir.absolutePath.isBatchSafe()) {
-        updaterLog.i {
-            "In-place update skipped: path is not batch-safe (installRoot=${installRoot.absolutePath}, updatesDir=${updatesDir.absolutePath})"
+        return skipped {
+            "path is not batch-safe (installRoot=${installRoot.absolutePath}, updatesDir=${updatesDir.absolutePath})"
         }
-        return null
     }
     if (!isWritable(installRoot)) {
-        updaterLog.i { "In-place update skipped: install folder is not writable (${installRoot.absolutePath})" }
-        return null
+        return skipped { "install folder is not writable (${installRoot.absolutePath})" }
     }
     return InPlaceTarget(installRoot, updatesDir)
 }
@@ -409,11 +413,17 @@ private fun tryDeltaDownload(
 }
 
 private fun applyDeltaUpdateInPlace(marker: File): Boolean {
-    val target = inPlaceTarget() ?: return false
+    val target = inPlaceTarget(logSkips = true) ?: return false
     val stagingDir = File(target.updatesDir, deltaStagingName)
-    if (!stagingDir.isDirectory) return false
+    if (!stagingDir.isDirectory) {
+        updaterLog.w { "Delta update skipped: staged files are missing (${stagingDir.absolutePath})" }
+        return false
+    }
     val newFiles = marker.readLines(Charsets.UTF_8).map(String::trim).filter(String::isNotEmpty)
-    if (newFiles.none { it.equals(launcherExeName, ignoreCase = true) }) return false
+    if (newFiles.none { it.equals(launcherExeName, ignoreCase = true) }) {
+        updaterLog.w { "Delta update skipped: ${marker.name} does not list $launcherExeName (${newFiles.size} files)" }
+        return false
+    }
     marker.delete()
     launchSwap(target, sourceRoot = stagingDir, stagingDir = stagingDir, newFiles = newFiles)
     return true
@@ -568,20 +578,8 @@ private fun writeHelperScript(
     return batFile
 }
 
-/**
- * Builds the `explorer.exe` command to reveal [file] selected in its parent folder.
- *
- * `/select,` and the path must be separate arguments with the path explicitly quoted: passing
- * `"/select,<path>"` as a single argument causes Java's `ProcessBuilder` to quote the whole string
- * whenever the path contains a space (`"/select,C:\Users\John Doe\..."`), which `explorer.exe`
- * fails to parse and silently falls back to opening Documents. Explicit quotes on the path also
- * protect paths containing commas (which `explorer.exe` otherwise treats as separators).
- */
-internal fun revealInExplorerCommand(file: File): List<String> =
-    listOf("explorer.exe", "/select,", "\"${file.absolutePath}\"")
-
 private fun revealInExplorer(archive: File) {
-    ProcessBuilder(revealInExplorerCommand(archive)).start()
+    ProcessBuilder(explorerSelectCommand(archive)).start()
 }
 
 /**

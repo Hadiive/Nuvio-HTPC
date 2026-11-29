@@ -2,6 +2,8 @@ package com.nuvio.app.features.voice
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.storage.DesktopStorage
+import com.nuvio.app.core.ui.explorerOpenFolderCommand
+import com.nuvio.app.core.ui.explorerSelectCommand
 import com.nuvio.app.features.player.desktop.NativeAudioDuck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -323,7 +325,7 @@ actual object VoiceControlRepository {
 
     actual fun openModelsFolder() {
         val dir = modelsDir.apply { mkdirs() }
-        runCatching { ProcessBuilder("explorer.exe", dir.absolutePath).start() }
+        runCatching { ProcessBuilder(explorerOpenFolderCommand(dir)).start() }
             .onFailure { log.w(it) { "Could not open $dir" } }
     }
 
@@ -429,9 +431,7 @@ actual object VoiceControlRepository {
             runCatching {
                 file.parentFile?.mkdirs()
                 VoiceAudio.writeWav(clip, file)
-                // Keep /select, separate from the quoted path so ProcessBuilder does not wrap the
-                // flag inside quotes on paths with spaces (which makes Explorer open Documents).
-                ProcessBuilder("explorer.exe", "/select,", "\"${file.absolutePath}\"").start()
+                ProcessBuilder(explorerSelectCommand(file)).start()
             }.onFailure { log.w(it) { "Could not save the test recording" } }
         }
     }
