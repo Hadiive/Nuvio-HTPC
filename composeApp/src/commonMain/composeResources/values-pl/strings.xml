@@ -5293,4 +5293,25 @@
     <string name="tonight_source_because">Dodaj Ponieważ oglądasz</string>
     <string name="tonight_source_favourites">Dodaj Więcej podobnych do ulubionych</string>
     <string name="tonight_source_description">Tytuły z tego rzędu Odkrywaj dołączają do tych, z których wybiera selektor (do 15 na rząd). Rząd musi być włączony w ustawieniach Odkrywaj.</string>
+    <string name="settings_appearance_section_sounds">DŹWIĘKI NAWIGACJI</string>
+    <string name="settings_appearance_nav_sounds">Efekty dźwiękowe przeglądania</string>
+    <string name="settings_appearance_nav_sounds_description">Odtwarzaj subtelne dźwięki podczas poruszania się po menu, wybierania i cofania. Automatycznie wyciszane podczas odtwarzania wideo.</string>
+    <string name="settings_appearance_nav_sounds_off">Wyłączone</string>
+    <string name="settings_appearance_nav_sounds_official">Oficjalne</string>
+    <string name="settings_appearance_nav_sounds_custom">Własne pliki</string>
+    <string name="settings_appearance_nav_sounds_volume">Głośność dźwięków</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Dostosuj głośność efektów dźwiękowych nawigacji.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Tylko klawiatura i kontroler</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Odtwarzaj dźwięki tylko przy nawigacji klawiaturą, kontrolerem lub pilotem. Wyłącz, aby uwzględnić kliknięcia myszą.</string>
+    <string name="settings_appearance_nav_sounds_preview">Podgląd dźwięków</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Posłuchaj dźwięku każdej akcji przy obecnej głośności.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Dźwięk nawigacji</string>
+    <string name="settings_appearance_nav_sounds_select">Dźwięk wyboru</string>
+    <string name="settings_appearance_nav_sounds_back">Dźwięk cofania</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Nawigacja</string>
+    <string name="settings_appearance_nav_sounds_select_short">Wybierz</string>
+    <string name="settings_appearance_nav_sounds_back_short">Wstecz</string>
+    <string name="settings_appearance_nav_sounds_official_default">Oficjalny (domyślny)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Wybierz</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Obsługuje pliki WAV, AIFF i AU do 5 MB. Puste pola używają oficjalnego dźwięku.</string>
 </resources>

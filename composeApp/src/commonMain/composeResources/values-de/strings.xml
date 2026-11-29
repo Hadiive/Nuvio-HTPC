@@ -5362,4 +5362,25 @@
     <string name="tonight_source_because">Weil du gesehen hast hinzufügen</string>
     <string name="tonight_source_favourites">Mehr wie deine Favoriten hinzufügen</string>
     <string name="tonight_source_description">Titel aus dieser Entdecken-Zeile kommen zu denen hinzu, aus denen die Auswahl wählt (bis zu 15 pro Zeile). Die Zeile muss in den Einstellungen von Entdecken eingeschaltet sein.</string>
+    <string name="settings_appearance_section_sounds">NAVIGATIONSTÖNE</string>
+    <string name="settings_appearance_nav_sounds">Soundeffekte beim Stöbern</string>
+    <string name="settings_appearance_nav_sounds_description">Dezente Soundeffekte beim Navigieren, Auswählen und Zurückgehen abspielen. Während der Videowiedergabe automatisch stumm.</string>
+    <string name="settings_appearance_nav_sounds_off">Aus</string>
+    <string name="settings_appearance_nav_sounds_official">Offiziell</string>
+    <string name="settings_appearance_nav_sounds_custom">Eigene Dateien</string>
+    <string name="settings_appearance_nav_sounds_volume">Lautstärke</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Lautstärke der Navigationstöne anpassen.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Nur Tastatur und Controller</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Töne nur bei Bedienung mit Tastatur, Controller oder Fernbedienung abspielen. Deaktivieren, um Mausklicks einzuschließen.</string>
+    <string name="settings_appearance_nav_sounds_preview">Töne testen</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Hören Sie jeden Navigationston in der aktuellen Lautstärke.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Navigationston</string>
+    <string name="settings_appearance_nav_sounds_select">Auswahlton</string>
+    <string name="settings_appearance_nav_sounds_back">Zurück-Ton</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Navigieren</string>
+    <string name="settings_appearance_nav_sounds_select_short">Auswählen</string>
+    <string name="settings_appearance_nav_sounds_back_short">Zurück</string>
+    <string name="settings_appearance_nav_sounds_official_default">Offiziell (Standard)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Auswählen</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Unterstützt WAV-, AIFF- und AU-Dateien bis 5 MB. Leere Felder verwenden den offiziellen Ton.</string>
 </resources>

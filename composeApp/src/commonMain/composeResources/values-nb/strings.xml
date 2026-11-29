@@ -5284,4 +5284,25 @@
     <string name="tonight_source_because">Legg til Fordi du så</string>
     <string name="tonight_source_favourites">Legg til Mer som favorittene dine</string>
     <string name="tonight_source_description">Titler fra denne Oppdag-raden legges til dem velgeren velger blant (opptil 15 per rad). Raden må være slått på i innstillingene for Oppdag.</string>
+    <string name="settings_appearance_section_sounds">NAVIGASJONSLYDER</string>
+    <string name="settings_appearance_nav_sounds">Lydeffekter ved blaing</string>
+    <string name="settings_appearance_nav_sounds_description">Spill dempede lyder når du navigerer i menyer, velger elementer og går tilbake. Dempes automatisk under videoavspilling.</string>
+    <string name="settings_appearance_nav_sounds_off">Av</string>
+    <string name="settings_appearance_nav_sounds_official">Offisielle</string>
+    <string name="settings_appearance_nav_sounds_custom">Egne filer</string>
+    <string name="settings_appearance_nav_sounds_volume">Lydvolum</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Juster hvor høyt lydeffektene spilles av.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Kun tastatur og kontroller</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Spill kun lyder ved navigering med tastatur, kontroller eller fjernkontroll. Slå av for å inkludere museklikk.</string>
+    <string name="settings_appearance_nav_sounds_preview">Test lyder</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Hør hvordan hver navigasjonshandling høres ut på gjeldende volum.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Navigasjonslyd</string>
+    <string name="settings_appearance_nav_sounds_select">Valglyd</string>
+    <string name="settings_appearance_nav_sounds_back">Tilbakelyd</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Naviger</string>
+    <string name="settings_appearance_nav_sounds_select_short">Velg</string>
+    <string name="settings_appearance_nav_sounds_back_short">Tilbake</string>
+    <string name="settings_appearance_nav_sounds_official_default">Offisiell (standard)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Velg</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Støtter WAV-, AIFF- og AU-filer opptil 5 MB. La feltet stå tomt for å bruke den offisielle lyden.</string>
 </resources>

@@ -5282,4 +5282,25 @@
     <string name="tonight_source_because">Προσθήκη Επειδή είδατε</string>
     <string name="tonight_source_favourites">Προσθήκη Περισσότερα σαν τα αγαπημένα σας</string>
     <string name="tonight_source_description">Οι τίτλοι αυτής της σειράς της Ανακάλυψης προστίθενται σε αυτούς από τους οποίους διαλέγει ο επιλογέας (έως 15 ανά σειρά). Η σειρά πρέπει να είναι ενεργή στις ρυθμίσεις της Ανακάλυψης.</string>
+    <string name="settings_appearance_section_sounds">ΗΧΟΙ ΠΛΟΗΓΗΣΗΣ</string>
+    <string name="settings_appearance_nav_sounds">Ηχητικά εφέ περιήγησης</string>
+    <string name="settings_appearance_nav_sounds_description">Αναπαραγωγή διακριτικών ήχων κατά την πλοήγηση, την επιλογή και την επιστροφή. Αυτόματη σίγαση κατά την αναπαραγωγή βίντεο.</string>
+    <string name="settings_appearance_nav_sounds_off">Ανενεργό</string>
+    <string name="settings_appearance_nav_sounds_official">Επίσημοι</string>
+    <string name="settings_appearance_nav_sounds_custom">Προσαρμοσμένα αρχεία</string>
+    <string name="settings_appearance_nav_sounds_volume">Ένταση ήχων</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Ρυθμίστε την ένταση των ηχητικών εφέ περιήγησης.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Μόνο πληκτρολόγιο και χειριστήριο</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Αναπαραγωγή ήχων μόνο με πληκτρολόγιο, χειριστήριο ή τηλεχειριστήριο. Απενεργοποιήστε το για κλικ ποντικιού.</string>
+    <string name="settings_appearance_nav_sounds_preview">Προεπισκόπηση ήχων</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Ακούστε πώς ακούγεται κάθε ενέργεια πλοήγησης στην τρέχουσα ένταση.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Ήχος πλοήγησης</string>
+    <string name="settings_appearance_nav_sounds_select">Ήχος επιλογής</string>
+    <string name="settings_appearance_nav_sounds_back">Ήχος επιστροφής</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Πλοήγηση</string>
+    <string name="settings_appearance_nav_sounds_select_short">Επιλογή</string>
+    <string name="settings_appearance_nav_sounds_back_short">Πίσω</string>
+    <string name="settings_appearance_nav_sounds_official_default">Επίσημος (προεπιλογή)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Επιλογή</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Υποστηρίζει αρχεία WAV, AIFF και AU έως 5 MB. Τα κενά πεδία χρησιμοποιούν τον επίσημο ήχο.</string>
 </resources>

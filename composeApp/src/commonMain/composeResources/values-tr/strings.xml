@@ -5281,4 +5281,25 @@
     <string name="tonight_source_because">İzlediğin için'i ekle</string>
     <string name="tonight_source_favourites">Favorilerine benzerler'i ekle</string>
     <string name="tonight_source_description">Bu Keşfet satırındaki başlıklar, seçicinin aralarından seçtiklerine eklenir (satır başına en fazla 15). Satırın Keşfet ayarlarında açık olması gerekir.</string>
+    <string name="settings_appearance_section_sounds">GEZİNME SESLERİ</string>
+    <string name="settings_appearance_nav_sounds">Gezinme ses efektleri</string>
+    <string name="settings_appearance_nav_sounds_description">Menülerde gezinirken, öğe seçerken ve geri giderken hafif ses efektleri çalar. Video oynatılırken otomatik olarak sessize alınır.</string>
+    <string name="settings_appearance_nav_sounds_off">Kapalı</string>
+    <string name="settings_appearance_nav_sounds_official">Resmi</string>
+    <string name="settings_appearance_nav_sounds_custom">Özel dosyalar</string>
+    <string name="settings_appearance_nav_sounds_volume">Ses düzeyi</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Gezinme ses efektlerinin yüksekliğini ayarlayın.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Yalnızca klavye ve oyun kumandası</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Sesleri yalnızca klavye, oyun kumandası veya uzaktan kumanda ile gezinirken çal. Fare tıklamalarını dahil etmek için kapatın.</string>
+    <string name="settings_appearance_nav_sounds_preview">Sesleri önizle</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Mevcut ses düzeyinde her gezinme eyleminin sesini dinleyin.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Gezinme sesi</string>
+    <string name="settings_appearance_nav_sounds_select">Seçim sesi</string>
+    <string name="settings_appearance_nav_sounds_back">Geri sesi</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Gezin</string>
+    <string name="settings_appearance_nav_sounds_select_short">Seç</string>
+    <string name="settings_appearance_nav_sounds_back_short">Geri</string>
+    <string name="settings_appearance_nav_sounds_official_default">Resmi (varsayılan)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Seç</string>
+    <string name="settings_appearance_nav_sounds_formats_note">5 MB’a kadar WAV, AIFF ve AU dosyalarını destekler. Boş bırakılan alanlarda resmi ses kullanılır.</string>
 </resources>

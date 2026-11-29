@@ -5364,4 +5364,25 @@
     <string name="tonight_source_because">Añadir Porque viste</string>
     <string name="tonight_source_favourites">Añadir Más como tus favoritos</string>
     <string name="tonight_source_description">Los títulos de esta fila de Descubrir se suman a los que elige el selector (hasta 15 por fila). La fila tiene que estar activada en los ajustes de Descubrir.</string>
+    <string name="settings_appearance_section_sounds">SONIDOS DE NAVEGACIÓN</string>
+    <string name="settings_appearance_nav_sounds">Efectos de sonido al navegar</string>
+    <string name="settings_appearance_nav_sounds_description">Reproducir sonidos sutiles al moverte por los menús, seleccionar elementos y volver atrás. Se silencian automáticamente durante la reproducción de vídeo.</string>
+    <string name="settings_appearance_nav_sounds_off">Desactivado</string>
+    <string name="settings_appearance_nav_sounds_official">Oficiales</string>
+    <string name="settings_appearance_nav_sounds_custom">Archivos locales</string>
+    <string name="settings_appearance_nav_sounds_volume">Volumen de sonidos</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Ajusta el volumen de los efectos de sonido al navegar.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Solo teclado y mando</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Reproducir sonidos solo al navegar con teclado, mando o control remoto. Desactívalo para incluir clics del ratón.</string>
+    <string name="settings_appearance_nav_sounds_preview">Probar sonidos</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Escucha cada acción de navegación con el volumen actual.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Sonido de navegación</string>
+    <string name="settings_appearance_nav_sounds_select">Sonido de selección</string>
+    <string name="settings_appearance_nav_sounds_back">Sonido de retroceso</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Navegar</string>
+    <string name="settings_appearance_nav_sounds_select_short">Seleccionar</string>
+    <string name="settings_appearance_nav_sounds_back_short">Atrás</string>
+    <string name="settings_appearance_nav_sounds_official_default">Oficial (predeterminado)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Elegir</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Admite archivos WAV, AIFF y AU de hasta 5 MB. Deja vacío cualquier espacio para usar el sonido oficial.</string>
 </resources>

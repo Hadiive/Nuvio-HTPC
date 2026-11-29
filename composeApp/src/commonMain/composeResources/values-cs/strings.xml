@@ -5294,4 +5294,25 @@
     <string name="tonight_source_because">Přidat Protože jste sledovali</string>
     <string name="tonight_source_favourites">Přidat Více podobného vašim oblíbeným</string>
     <string name="tonight_source_description">Tituly z této řady Objevit se přidají k těm, ze kterých výběr vybírá (až 15 z řady). Řada musí být zapnutá v nastavení Objevit.</string>
+    <string name="settings_appearance_section_sounds">ZVUKY NAVIGACE</string>
+    <string name="settings_appearance_nav_sounds">Zvukové efekty procházení</string>
+    <string name="settings_appearance_nav_sounds_description">Přehrávat jemné zvuky při procházení nabídek, výběru položek a návratu zpět. Během přehrávání videa automaticky ztlumeno.</string>
+    <string name="settings_appearance_nav_sounds_off">Vypnuto</string>
+    <string name="settings_appearance_nav_sounds_official">Oficiální</string>
+    <string name="settings_appearance_nav_sounds_custom">Vlastní soubory</string>
+    <string name="settings_appearance_nav_sounds_volume">Hlasitost zvuků</string>
+    <string name="settings_appearance_nav_sounds_volume_description">Upravte hlasitost zvukových efektů procházení.</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only">Pouze klávesnice a ovladač</string>
+    <string name="settings_appearance_nav_sounds_keyboard_only_description">Přehrávat zvuky jen při navigaci klávesnicí, ovladačem nebo dálkovým ovládáním. Vypněte pro zahrnutí kliknutí myší.</string>
+    <string name="settings_appearance_nav_sounds_preview">Ukázka zvuků</string>
+    <string name="settings_appearance_nav_sounds_preview_description">Poslechněte si jednotlivé zvuky navigace při aktuální hlasitosti.</string>
+    <string name="settings_appearance_nav_sounds_navigate">Zvuk pohybu</string>
+    <string name="settings_appearance_nav_sounds_select">Zvuk výběru</string>
+    <string name="settings_appearance_nav_sounds_back">Zvuk návratu</string>
+    <string name="settings_appearance_nav_sounds_navigate_short">Pohyb</string>
+    <string name="settings_appearance_nav_sounds_select_short">Výběr</string>
+    <string name="settings_appearance_nav_sounds_back_short">Zpět</string>
+    <string name="settings_appearance_nav_sounds_official_default">Oficiální (výchozí)</string>
+    <string name="settings_appearance_nav_sounds_choose_file">Vybrat</string>
+    <string name="settings_appearance_nav_sounds_formats_note">Podporuje soubory WAV, AIFF a AU do 5 MB. Prázdné položky použijí oficiální zvuk.</string>
 </resources>
