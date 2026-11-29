@@ -374,7 +374,7 @@ actual object PluginRepository {
             PluginRuntime.executePlugin(
                 code = resolvePluginScraperCode(scraper),
                 tmdbId = resolvedTmdbId,
-                mediaType = normalizePluginType(mediaType),
+                mediaType = jsPluginMediaType(normalizePluginType(mediaType), scraper.supportedTypes, season, episode),
                 season = season,
                 episode = episode,
                 scraperId = scraper.id,
