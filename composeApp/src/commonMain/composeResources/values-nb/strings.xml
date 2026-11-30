@@ -5305,4 +5305,12 @@
     <string name="settings_appearance_nav_sounds_official_default">Offisiell (standard)</string>
     <string name="settings_appearance_nav_sounds_choose_file">Velg</string>
     <string name="settings_appearance_nav_sounds_formats_note">Støtter WAV-, AIFF- og AU-filer opptil 5 MB. La feltet stå tomt for å bruke den offisielle lyden.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">Om %1$d time</item>
+        <item quantity="other">Om %1$d timer</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">Om %1$d minutt</item>
+        <item quantity="other">Om %1$d minutter</item>
+    </plurals>
 </resources>

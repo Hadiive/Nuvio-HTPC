@@ -274,7 +274,11 @@ internal object StreamPrefetchService {
             }
         }
 
-        val (groups, usenetGroup) = coroutineScope {
+        // The Usenet preload runs beside the addon sweep but nothing addon-side waits for it: an
+        // opted-in indexer can take many seconds (TMDB namesake lookup, priority fallback), and
+        // holding the annotation, the caches and the debrid link preparation behind it left the
+        // link cold for a Play pressed in between.
+        coroutineScope {
             val usenetDeferred = if (canPrefetchUsenet) {
                 async {
                     runCatchingUnlessCancelled {
@@ -289,7 +293,7 @@ internal object StreamPrefetchService {
             } else {
                 null
             }
-            val addonGroups = try {
+            val groups = try {
                 StreamSearchService.searchGrouped(
                     type = target.type,
                     videoId = target.videoId,
@@ -307,62 +311,65 @@ internal object StreamPrefetchService {
                 val stranded = synchronized(claimed) { claimed.toList().also { claimed.clear() } }
                 stranded.forEach { StreamPrefetchCache.releaseInFlight(contentKey, it, null) }
             }
-            addonGroups to usenetDeferred?.await()
-        }
 
-        var stored = 0
-        // Kept because link preparation needs the *annotated* rows, not the raw ones: its candidate
-        // filter accepts a torrent only once a cache check has marked it CACHED, so handing it the
-        // pre-annotation groups silently produced no candidates at all.
-        val annotatedGroups = mutableListOf<AddonStreamGroup>()
-        for (group in groups) {
-            // A provider that errored has nothing to publish; one that answered with nothing was
-            // already published by the observer and has nothing to annotate.
-            if (group.error != null || group.streams.isEmpty()) continue
-            // Annotating here rather than on hydrate is what lets the interactive path skip its own
-            // availability call: pre-annotated rows report no pending check.
-            val annotated = runCatchingUnlessCancelled {
-                if (LocalDebridAvailabilityService.hasPendingCacheCheck(listOf(group), setOf(group.addonId))) {
-                    LocalDebridAvailabilityService
-                        .annotateCachedAvailability(listOf(group), setOf(group.addonId))
-                        .firstOrNull()
-                        ?: group
-                } else {
-                    group
-                }
-            }.getOrDefault(group)
+            var stored = 0
+            // Kept because link preparation needs the *annotated* rows, not the raw ones: its candidate
+            // filter accepts a torrent only once a cache check has marked it CACHED, so handing it the
+            // pre-annotation groups silently produced no candidates at all.
+            val annotatedGroups = mutableListOf<AddonStreamGroup>()
+            for (group in groups) {
+                // A provider that errored has nothing to publish; one that answered with nothing was
+                // already published by the observer and has nothing to annotate.
+                if (group.error != null || group.streams.isEmpty()) continue
+                // Annotating here rather than on hydrate is what lets the interactive path skip its own
+                // availability call: pre-annotated rows report no pending check.
+                val annotated = runCatchingUnlessCancelled {
+                    if (LocalDebridAvailabilityService.hasPendingCacheCheck(listOf(group), setOf(group.addonId))) {
+                        LocalDebridAvailabilityService
+                            .annotateCachedAvailability(listOf(group), setOf(group.addonId))
+                            .firstOrNull()
+                            ?: group
+                    } else {
+                        group
+                    }
+                }.getOrDefault(group)
 
-            annotatedGroups += annotated
-            StreamPrefetchCache.put(
+                annotatedGroups += annotated
+                StreamPrefetchCache.put(
+                    contentKey = contentKey,
+                    providerId = annotated.addonId.toCacheProviderId(),
+                    streams = annotated.streams,
+                )
+                stored += annotated.streams.size
+            }
+            // A Continue Watching card's answers are offered to the long-lived cache too; its gates
+            // decide. Failed providers are left out, empty answers kept, as for the prefetch cache.
+            CwStreamCache.offer(
                 contentKey = contentKey,
-                providerId = annotated.addonId.toCacheProviderId(),
-                streams = annotated.streams,
+                answers = groups.filter { it.error == null }.associate { it.addonId.toCacheProviderId() to it.streams },
             )
-            stored += annotated.streams.size
-        }
-        val usenetStored = usenetGroup?.streams?.size ?: 0
-        if (usenetGroup != null && usenetStored > 0) {
-            annotatedGroups += usenetGroup
-            stored += usenetStored
-        }
-        // A Continue Watching card's answers are offered to the long-lived cache too; its gates
-        // decide. Failed providers are left out, empty answers kept, as for the prefetch cache.
-        CwStreamCache.offer(
-            contentKey = contentKey,
-            answers = groups.filter { it.error == null }.associate { it.addonId.toCacheProviderId() to it.streams },
-        )
+            // Debrid preparation has nothing to do with Usenet rows, so it starts on the addon rows now.
+            prepareTopLink(target, annotatedGroups.toList(), effectiveSeason, effectiveEpisode, settings)
 
-        val providerCount = groups.count { it.streams.isNotEmpty() } + if (usenetStored > 0) 1 else 0
-        log.i {
-            "prefetched $stored streams across $providerCount providers " +
-                "for $contentKey (${target.trigger})"
-        }
+            val usenetGroup = usenetDeferred?.await()
+            val usenetStored = usenetGroup?.streams?.size ?: 0
+            if (usenetGroup != null && usenetStored > 0) {
+                annotatedGroups += usenetGroup
+            }
+            val providerCount = groups.count { it.streams.isNotEmpty() } + if (usenetStored > 0) 1 else 0
+            log.i {
+                "prefetched ${stored + usenetStored} streams across $providerCount providers " +
+                    "for $contentKey (${target.trigger})" +
+                    if (usenetStored > 0) " ($usenetStored Usenet, held in the indexer search cache)" else ""
+            }
 
-        target.onSwept?.let { onSwept ->
-            runCatchingUnlessCancelled { onSwept(annotatedGroups.toList()) }
-                .onFailure { log.w(it) { "prefetch onSwept failed for $contentKey" } }
+            // Autoplay's next-episode pick weighs every source it will choose from, Usenet included,
+            // and has the whole episode to wait for it.
+            target.onSwept?.let { onSwept ->
+                runCatchingUnlessCancelled { onSwept(annotatedGroups.toList()) }
+                    .onFailure { log.w(it) { "prefetch onSwept failed for $contentKey" } }
+            }
         }
-        prepareTopLink(target, annotatedGroups, effectiveSeason, effectiveEpisode, settings)
     }
 
     /**

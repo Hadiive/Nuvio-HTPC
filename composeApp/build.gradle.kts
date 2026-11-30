@@ -2633,12 +2633,12 @@ val nativeCompile = tasks.register<Exec>("nativeCompile") {
             add("-H:NativeLinkerOption=${slashes(resFile)}")
             // The JVM build's -Xmx1g equivalent. MaxNewSize 512m was tried (2026-10-16): peak
             // private memory 1.5 -> 2.2 GB and no fewer stalls of 200 ms or more, so 192m. Cut to
-            // 96m on 2026-11-28 to lower resident memory; not yet measured. A young generation half
-            // the size collects twice as often and promotes more, so compare (FullGc) natural
-            // counts and (FrameStall) lines against a 192m session before keeping it.
+            // 96m (with MinHeapSize 256m) on 2026-11-28 to lower resident memory and put back on
+            // 2026-11-29: natural full GCs went from 0-1 a session (11-26..27, ~150 ms each) to
+            // 1-8 (avg ~2.6, 165-280 ms each), and they made up most of the worst UiStalls.
             // -H:-RemoveLoopSafepoints was tried too and made no difference.
             add("-R:MaxHeapSize=1g")
-            add("-R:MaxNewSize=96m")
+            add("-R:MaxNewSize=192m")
             // Serial GC policy + heap floor. GraalVM 25's default policy (Adaptive2) hardcodes
             // MIN_HEAP_FREE_RATIO=0 and, once 5 full GCs have occurred (majorCount >= 5), shrinks
             // oldSize down to liveOld + paddedAveragePromoted (~15-20 MB headroom), ignoring
@@ -2652,10 +2652,10 @@ val nativeCompile = tasks.register<Exec>("nativeCompile") {
             // With the compact image disk cache (-77 MB), lazy plugin JS, idle DesktopStorage
             // eviction, and MDBList/AnimeIdMapping compaction, baseline live heap is ~70-90 MB
             // (and ~180-200 MB with Live TV), so a 512m floor left generous headroom without
-            // pinning 768m up front. Lowered to 256m on 2026-11-28 (not yet measured): Live TV's
-            // ~200 MB now sits near the floor, so watch for back-to-back natural full GCs there.
+            // pinning 768m up front. Lowered to 256m on 2026-11-28 and restored on 2026-11-29 with
+            // MaxNewSize (see above): the lower floor tripled natural full GCs.
             add("-R:InitialCollectionPolicy=Proportionate")
-            add("-R:MinHeapSize=256m")
+            add("-R:MinHeapSize=512m")
             // Objects are promoted after surviving 3 young collections instead of up to 15 (the
             // serial GC's default). Startup builds ~60 MB of long-lived data (caches, catalogs, meta)
             // that was copied between survivor spaces on every young collection until it aged out:

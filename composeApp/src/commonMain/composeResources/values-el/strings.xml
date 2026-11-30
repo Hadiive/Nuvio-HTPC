@@ -5303,4 +5303,12 @@
     <string name="settings_appearance_nav_sounds_official_default">Επίσημος (προεπιλογή)</string>
     <string name="settings_appearance_nav_sounds_choose_file">Επιλογή</string>
     <string name="settings_appearance_nav_sounds_formats_note">Υποστηρίζει αρχεία WAV, AIFF και AU έως 5 MB. Τα κενά πεδία χρησιμοποιούν τον επίσημο ήχο.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">Σε %1$d ώρα</item>
+        <item quantity="other">Σε %1$d ώρες</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">Σε %1$d λεπτό</item>
+        <item quantity="other">Σε %1$d λεπτά</item>
+    </plurals>
 </resources>

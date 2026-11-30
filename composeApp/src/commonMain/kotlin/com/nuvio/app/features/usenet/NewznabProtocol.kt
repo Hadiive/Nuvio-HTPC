@@ -48,6 +48,17 @@ data class UsenetSearchRequest(
 data class UsenetNamesake(val year: Int?, val countries: Set<String> = emptySet(), val votes: Int = 0)
 
 /**
+ * [this] without what only judges the names of the releases a search found: a season's and last
+ * air year, origin countries, namesakes and votes. Each comes from a TMDB lookup that can time out
+ * (and is not cached when it does), so the same search could carry them one time and not the next.
+ * What an indexer is asked, and what its answer is cached and shared under, is this; the full
+ * request's judgement runs on the answer afterwards ([NewznabProtocol.seriesResultsOf] and
+ * [NewznabProtocol.withoutNamesakeReleases] in BuiltInUsenet's formatting).
+ */
+internal fun UsenetSearchRequest.searchIdentity(): UsenetSearchRequest =
+    copy(seasonYear = null, lastYear = null, countries = emptySet(), namesakes = null, votes = null)
+
+/**
  * How anime releases may number one episode. Fansub groups name the entry the user opened
  * ("Jujutsu Kaisen 2nd Season - 05", counted from that entry's first episode) or the whole show
  * ("Jujutsu Kaisen - 29", counted from the show's first episode), and scene groups use the

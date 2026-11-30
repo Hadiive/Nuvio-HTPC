@@ -5315,4 +5315,16 @@
     <string name="settings_appearance_nav_sounds_official_default">Oficiální (výchozí)</string>
     <string name="settings_appearance_nav_sounds_choose_file">Vybrat</string>
     <string name="settings_appearance_nav_sounds_formats_note">Podporuje soubory WAV, AIFF a AU do 5 MB. Prázdné položky použijí oficiální zvuk.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">Za %1$d hodinu</item>
+        <item quantity="few">Za %1$d hodiny</item>
+        <item quantity="many">Za %1$d hodiny</item>
+        <item quantity="other">Za %1$d hodin</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">Za %1$d minutu</item>
+        <item quantity="few">Za %1$d minuty</item>
+        <item quantity="many">Za %1$d minuty</item>
+        <item quantity="other">Za %1$d minut</item>
+    </plurals>
 </resources>

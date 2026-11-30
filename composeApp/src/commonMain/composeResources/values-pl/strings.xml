@@ -5314,4 +5314,16 @@
     <string name="settings_appearance_nav_sounds_official_default">Oficjalny (domyślny)</string>
     <string name="settings_appearance_nav_sounds_choose_file">Wybierz</string>
     <string name="settings_appearance_nav_sounds_formats_note">Obsługuje pliki WAV, AIFF i AU do 5 MB. Puste pola używają oficjalnego dźwięku.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">Za %1$d godzinę</item>
+        <item quantity="few">Za %1$d godziny</item>
+        <item quantity="many">Za %1$d godzin</item>
+        <item quantity="other">Za %1$d godziny</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">Za %1$d minutę</item>
+        <item quantity="few">Za %1$d minuty</item>
+        <item quantity="many">Za %1$d minut</item>
+        <item quantity="other">Za %1$d minuty</item>
+    </plurals>
 </resources>

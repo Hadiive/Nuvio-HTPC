@@ -344,6 +344,7 @@ object MetaDetailsRepository {
                 log.w { "No addon provides meta for type=$type id=$id" }
                 _uiState.value = MetaDetailsUiState(
                     errorMessage = getString(Res.string.details_no_addon_meta),
+                    failedRequestKey = requestKey,
                 )
                 activeRequestKey = null
                 return@launch
@@ -508,6 +509,7 @@ object MetaDetailsRepository {
 
             _uiState.value = MetaDetailsUiState(
                 errorMessage = getString(Res.string.details_load_failed_all_addons),
+                failedRequestKey = requestKey,
             )
             activeRequestKey = null
         }
@@ -688,6 +690,16 @@ object MetaDetailsRepository {
         // scope as the details screen's first pass, so the two share TMDB's enrichment cache.
         trailerScope = TmdbMetadataService.TrailerScope.SingleSeason(preferredTrailerSeason(metaLookupId)),
         includeEpisodes = true,
+        // A season-scoped fetch is a Continue Watching / Up Next card (see [fetch]): it reads the episodes'
+        // titles and stills plus card artwork and text, never cast, recommendations, the collection or
+        // trailers. At full depth the launch sweep spent ~140 TMDB calls (~3 MB, aggregate_credits up to
+        // 2 s for a long show) on 34 series, 2026-11-29. Its record sits under its own `:seasons=` key, so
+        // it never reaches a caller that wants the full record; the details page fetches its own.
+        tmdbDepth = if (episodeSeasons != null) {
+            TmdbMetadataService.EnrichmentDepth.Card
+        } else {
+            TmdbMetadataService.EnrichmentDepth.Full
+        },
         origin = "full",
         episodeSeasons = episodeSeasons,
         reuseRecentParse = reuseRecentParse,
@@ -708,6 +720,7 @@ object MetaDetailsRepository {
         enrichTmdb: Boolean,
         trailerScope: TmdbMetadataService.TrailerScope,
         includeEpisodes: Boolean,
+        tmdbDepth: TmdbMetadataService.EnrichmentDepth = TmdbMetadataService.EnrichmentDepth.Full,
         origin: String,
         /** False for a background sweep that keeps its own cache — see [fetchForSchedule]. */
         cacheResult: Boolean = true,
@@ -733,6 +746,7 @@ object MetaDetailsRepository {
                     enrichTmdb = enrichTmdb,
                     trailerScope = trailerScope,
                     includeEpisodes = includeEpisodes,
+                    tmdbDepth = tmdbDepth,
                     origin = "$origin:$requestKey",
                     episodeSeasons = episodeSeasons,
                     reuseRecentParse = reuseRecentParse,
@@ -750,7 +764,7 @@ object MetaDetailsRepository {
         }
 
         // Without a TMDB record the episode-less addon record is still the title (see load()).
-        val fallback = tryFetchTmdbFallbackMeta(type = type, id = id)?.mergeSupplementalMeta(supplementalMeta)
+        val fallback = tryFetchTmdbFallbackMeta(type = type, id = id, depth = tmdbDepth)?.mergeSupplementalMeta(supplementalMeta)
             ?: supplementalMeta
         if (fallback != null && cacheResult) {
             cachedMetaByRequestKey[requestKey] = CachedMetaEntry(baseMeta = fallback)
@@ -1299,6 +1313,7 @@ object MetaDetailsRepository {
                     _uiState.value = MetaDetailsUiState(
                         meta = cached,
                         errorMessage = if (cached == null) getString(error.serverFailure().message()) else null,
+                        failedRequestKey = requestKey.takeIf { cached == null },
                     )
                     if (cached == null) activeRequestKey = null
                 },

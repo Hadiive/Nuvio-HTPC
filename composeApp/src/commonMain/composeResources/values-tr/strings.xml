@@ -5302,4 +5302,12 @@
     <string name="settings_appearance_nav_sounds_official_default">Resmi (varsayılan)</string>
     <string name="settings_appearance_nav_sounds_choose_file">Seç</string>
     <string name="settings_appearance_nav_sounds_formats_note">5 MB’a kadar WAV, AIFF ve AU dosyalarını destekler. Boş bırakılan alanlarda resmi ses kullanılır.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">%1$d saat içinde</item>
+        <item quantity="other">%1$d saat içinde</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">%1$d dakika içinde</item>
+        <item quantity="other">%1$d dakika içinde</item>
+    </plurals>
 </resources>

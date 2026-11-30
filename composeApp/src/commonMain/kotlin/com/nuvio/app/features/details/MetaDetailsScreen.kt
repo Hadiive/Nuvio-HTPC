@@ -277,7 +277,10 @@ fun MetaDetailsScreen(
         (it.type == type && it.id == id) || MetaDetailsRepository.stateBelongsTo(type, id)
     }
     val cachedFullMeta = if (matchingUiMeta == null) MetaDetailsRepository.peek(type, id) else null
-    val seedFallbackMeta = if (matchingUiMeta == null && cachedFullMeta == null) {
+    // A failed load shows its error and Retry, not the preview: the seed would stand in for a page
+    // that is never coming (no episodes, Play ignored) and hide the error branch below.
+    val loadFailedForRoute = uiState.errorMessage != null && uiState.failedRequestKey == "$type:$id"
+    val seedFallbackMeta = if (matchingUiMeta == null && cachedFullMeta == null && !loadFailedForRoute) {
         MetaDetailsRepository.peekSeed(type, id)
     } else {
         null

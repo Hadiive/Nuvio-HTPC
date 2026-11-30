@@ -5305,4 +5305,12 @@
     <string name="settings_appearance_nav_sounds_official_default">Ufficiale (predefinito)</string>
     <string name="settings_appearance_nav_sounds_choose_file">Scegli</string>
     <string name="settings_appearance_nav_sounds_formats_note">Supporta file WAV, AIFF e AU fino a 5 MB. Lascia vuoto uno slot per usare il suono ufficiale.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="one">Tra %1$d ora</item>
+        <item quantity="other">Tra %1$d ore</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="one">Tra %1$d minuto</item>
+        <item quantity="other">Tra %1$d minuti</item>
+    </plurals>
 </resources>

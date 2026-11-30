@@ -5302,4 +5302,10 @@
     <string name="settings_appearance_nav_sounds_official_default">Resmi (bawaan)</string>
     <string name="settings_appearance_nav_sounds_choose_file">Pilih</string>
     <string name="settings_appearance_nav_sounds_formats_note">Mendukung file WAV, AIFF, dan AU hingga 5 MB. Biarkan kosong untuk memakai suara resmi.</string>
+    <plurals name="cw_in_hours">
+        <item quantity="other">Dalam %1$d jam</item>
+    </plurals>
+    <plurals name="cw_in_minutes">
+        <item quantity="other">Dalam %1$d menit</item>
+    </plurals>
 </resources>

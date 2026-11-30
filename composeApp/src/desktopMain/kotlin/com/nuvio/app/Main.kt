@@ -1694,6 +1694,9 @@ private val NAVIGATION_MOVE_SOUND_KEYS = setOf(
 )
 
 private fun dispatchNavigationSoundForKeyPress(event: KeyEvent) {
+    // A key the focus router sends again (replayKeyNobodyTook) already made its sound when it was
+    // pressed: the replay's dispatch reaches this listener too, which doubled Select and Back.
+    if (com.nuvio.app.core.ui.KeyLayers.replaying) return
     if (KeyboardFocusManager.getCurrentKeyboardFocusManager().focusedWindow == null) return
     val keyCode = event.keyCode
     val isAltLeft = keyCode == KeyEvent.VK_LEFT && event.isAltDown && !event.isControlDown && !event.isMetaDown

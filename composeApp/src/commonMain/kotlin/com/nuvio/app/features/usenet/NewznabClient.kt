@@ -105,7 +105,7 @@ class NewznabClient(
     private fun key(indexer: UsenetIndexer) = indexer.endpoint + "|" + indexer.apiKey
 
     internal fun searchCacheKey(indexer: UsenetIndexer, request: UsenetSearchRequest, results: Int): String =
-        "${key(indexer)}|${indexer.searchMode}|$results|$request"
+        "${key(indexer)}|${indexer.searchMode}|$results|${request.searchIdentity()}"
 
     /** Returns cached releases for this indexer and title if fresh, or null when a live search is needed. */
     internal fun cachedSearch(
@@ -282,8 +282,10 @@ class NewznabClient(
                 Result.failure(e)
             }
         }
+        // Judged by the search's identity only, so the answer cached under it is the same whichever
+        // TMDB lookups this run's request happened to get; the full judgement runs when it is shown.
         fun checked(found: List<UsenetRelease>): List<UsenetRelease> =
-            if (request.series) NewznabProtocol.seriesResultsOf(request, found) else found
+            if (request.series) NewznabProtocol.seriesResultsOf(request.searchIdentity(), found) else found
         val url = NewznabProtocol.searchUrl(indexer, request, caps, byTitle = byTitle)
             ?: return@coroutineScope checked(season.await().getOrThrow())
         val episode = try {

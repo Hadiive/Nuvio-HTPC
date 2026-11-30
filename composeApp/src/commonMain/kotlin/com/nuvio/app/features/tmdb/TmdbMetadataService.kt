@@ -1594,6 +1594,12 @@ object TmdbMetadataService {
         if (depth == EnrichmentDepth.Card) {
             (enrichmentCache[keyPrefix + "all"] ?: enrichmentCache[keyPrefix + "s1"])
                 ?.let { return@withContext it }
+            // Card records outlive the session (TmdbCardDiskCache): the launch's Continue Watching and
+            // Up Next sweep asks for the same titles every time.
+            TmdbCardDiskCache.card(cacheKey)?.let { stored ->
+                enrichmentCache[cacheKey] = stored
+                return@withContext stored
+            }
         }
 
         val numericId = tmdbId.toIntOrNull() ?: return@withContext null
@@ -1727,6 +1733,7 @@ object TmdbMetadataService {
 
         if (!enrichment.hasContent()) return@withContext null
         enrichmentCache[cacheKey] = enrichment
+        if (depth == EnrichmentDepth.Card) TmdbCardDiskCache.putCard(cacheKey, enrichment)
         enrichment
     }
 
@@ -1751,6 +1758,11 @@ object TmdbMetadataService {
                     episodeFetchLock(seasonKey).withLock {
                         episodeCacheMutex.withLock { episodeCache[seasonKey] }
                             ?.let { return@async it }
+                        // Kept across launches too; an airing season expires within the day (TmdbCardDiskCache).
+                        TmdbCardDiskCache.season(seasonKey)?.let { stored ->
+                            episodeCacheMutex.withLock { episodeCache[seasonKey] = stored }
+                            return@async stored
+                        }
 
                         val details = fetch<TmdbSeasonDetailsResponse>(
                             endpoint = "tv/$numericId/season/$season",
@@ -1777,6 +1789,7 @@ object TmdbMetadataService {
                         // Stored even when empty: a season that genuinely has no episode data is a
                         // real answer, and re-asking for it on every visit is what the old key did.
                         episodeCacheMutex.withLock { episodeCache[seasonKey] = parsed }
+                        TmdbCardDiskCache.putSeason(seasonKey, parsed)
                         parsed
                     }
                 }

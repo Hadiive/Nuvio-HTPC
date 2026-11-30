@@ -547,6 +547,12 @@ fun HomeScreen(
     val libraryProgressState by WatchProgressRepository.uiState.collectAsStateWithLifecycle()
     val libraryFiltersNeedFacts = libraryDisplaySettings.filters.needsFacts ||
         libraryDisplaySettings.sortOption.needsFacts()
+    // The debrid cloud listing is fetched when a library view first shows, not at launch: TorBox alone was
+    // three list calls, 1.6 s and ~620 KB on every start (2026-11-29) for sections only Library mode draws.
+    val inLibraryMode = contentMode is HomeContentMode.Library
+    LaunchedEffect(inLibraryMode) {
+        if (inLibraryMode) CloudLibraryRepository.ensureLoaded()
+    }
     LaunchedEffect(contentMode, libraryUiState.sections, libraryFiltersNeedFacts) {
         if (contentMode is HomeContentMode.Library && libraryFiltersNeedFacts) {
             LibraryTitleFactsRepository.ensureFor(libraryUiState.sections.flatMap { it.items })
