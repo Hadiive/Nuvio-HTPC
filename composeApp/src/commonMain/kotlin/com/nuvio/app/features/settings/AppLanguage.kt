@@ -1,6 +1,13 @@
 package com.nuvio.app.features.settings
 
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.lang_chinese
+import nuvio.composeapp.generated.resources.lang_chinese_traditional
+import nuvio.composeapp.generated.resources.lang_dutch
+import nuvio.composeapp.generated.resources.lang_japanese
+import nuvio.composeapp.generated.resources.lang_portuguese_brazil
+import nuvio.composeapp.generated.resources.lang_russian
+import nuvio.composeapp.generated.resources.lang_ukrainian
 import nuvio.composeapp.generated.resources.lang_czech
 import nuvio.composeapp.generated.resources.lang_english
 import nuvio.composeapp.generated.resources.lang_french
@@ -19,17 +26,24 @@ enum class AppLanguage(
     val code: String,
     val labelRes: StringResource,
 ) {
+    CHINESE("zh", Res.string.lang_chinese),
+    CHINESE_TRADITIONAL("zh-Hant", Res.string.lang_chinese_traditional),
     CZECH("cs", Res.string.lang_czech),
+    DUTCH("nl", Res.string.lang_dutch),
     ENGLISH("en", Res.string.lang_english),
     FRENCH("fr", Res.string.lang_french),
     GERMAN("de", Res.string.lang_german),
     GREEK("el", Res.string.lang_greek),
     INDONESIAN("id", Res.string.lang_indonesian),
     ITALIAN("it", Res.string.lang_italian),
+    JAPANESE("ja", Res.string.lang_japanese),
     POLISH("pl", Res.string.lang_polish),
+    PORTUGUESE_BRAZIL("pt-BR", Res.string.lang_portuguese_brazil),
     PORTUGUESE("pt", Res.string.lang_portuguese_portugal),
+    RUSSIAN("ru", Res.string.lang_russian),
     SPANISH("es", Res.string.lang_spanish),
     TURKISH("tr", Res.string.lang_turkish),
+    UKRAINIAN("uk", Res.string.lang_ukrainian),
     NORWEGIAN("nb", Res.string.lang_norwegian),
     ;
 

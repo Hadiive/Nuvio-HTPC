@@ -11,6 +11,17 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.util.Locale
 
+/**
+ * Compose resources only match a folder by language and region, never by script, so Traditional Chinese
+ * lives in `values-zh-rTW`: the `zh-Hant` choice (the code upstream and the phone apps sync) needs a TW region.
+ */
+internal fun desktopAppLocale(languageCode: String): Locale =
+    if (languageCode.equals("zh-Hant", ignoreCase = true)) {
+        Locale.forLanguageTag("zh-Hant-TW")
+    } else {
+        Locale.forLanguageTag(languageCode)
+    }
+
 internal actual object ThemeSettingsStorage {
     private const val selectedThemeKey = "selected_theme"
     private const val customThemeAccentKey = "custom_theme_accent"
@@ -256,7 +267,7 @@ internal actual object ThemeSettingsStorage {
     }
 
     actual fun applySelectedAppLanguage(languageCode: String) {
-        Locale.setDefault(Locale.forLanguageTag(languageCode))
+        Locale.setDefault(desktopAppLocale(languageCode))
     }
 
     actual fun exportToSyncPayload(): JsonObject = buildJsonObject {
