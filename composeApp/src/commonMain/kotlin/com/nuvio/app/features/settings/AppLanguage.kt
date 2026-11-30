@@ -48,7 +48,21 @@ enum class AppLanguage(
     ;
 
     companion object {
-        fun fromCode(code: String?): AppLanguage =
-            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: ENGLISH
+        fun fromCode(code: String?): AppLanguage {
+            val normalized = code?.trim()?.replace('_', '-')?.takeIf { it.isNotEmpty() } ?: return ENGLISH
+            entries.firstOrNull { it.code.equals(normalized, ignoreCase = true) }?.let { return it }
+            val parts = normalized.split('-')
+            val primary = parts.first().lowercase()
+            if (primary == "zh") {
+                val subtags = parts.drop(1).map { it.lowercase() }
+                return if ("hant" in subtags || "tw" in subtags || "hk" in subtags || "mo" in subtags) {
+                    CHINESE_TRADITIONAL
+                } else {
+                    CHINESE
+                }
+            }
+            if (primary == "in") return INDONESIAN
+            return entries.firstOrNull { it.code.equals(primary, ignoreCase = true) } ?: ENGLISH
+        }
     }
 }

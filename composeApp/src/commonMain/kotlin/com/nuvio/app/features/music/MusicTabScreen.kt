@@ -257,7 +257,9 @@ fun MusicTabScreen(
     }
     // A search typed into the top bar while a ladder is open is meant to be seen.
     LaunchedEffect(query) {
-        if (query.isNotBlank()) ladder = null else MusicTabState.focusResultsWhenReady = false
+        // Enter empties the box as it sends the search: only a cleared search drops the "focus the results" request.
+        if (query.isNotBlank()) ladder = null
+        else if (MusicTabState.submitted.isBlank()) MusicTabState.focusResultsWhenReady = false
     }
 
     // fork:music - a ladder replaces the tab body while it is open

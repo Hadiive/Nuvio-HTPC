@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Latin American Spanish Audio** - with Latin American Spanish (or Brazilian Portuguese) as the preferred audio language, a release carrying both Spanish dubs no longer starts in European Spanish when its tracks are tagged only "Spanish" and just the track name says which is which, and a Latin American track picked by hand is kept when you come back to the episode. Not yet tried.
+- **Player Badges From Addon Packs** - with Show in player on, the player now also matches the badge pack against the playing stream's own name and description, as the stream list does, for whatever the decoder cannot tell (as upstream does). Packs built for AIOStreams' hidden markers, such as kingsizew's colored outline badges, now show in the player instead of falling back to plain text. Not yet tried.
+
 ## 1.17.0 - 2026-11-27
 
 ### Added

@@ -11,17 +11,20 @@ import com.nuvio.app.features.input.GamepadContext
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.concurrent.Executors
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioInputStream
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.Clip
 import javax.sound.sampled.FloatControl
+import javax.sound.sampled.LineEvent
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
 import javax.swing.filechooser.FileNameExtensionFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -35,7 +38,12 @@ internal actual object NavigationSoundPlatform {
 
     private val log = Logger.withTag("NavigationSound")
     private val store by lazy { DesktopStorage.store("nuvio_navigation_sounds") }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Single-threaded audio worker: serializes clip loading, triggering, and closing off the EDT so
+    // mode transitions (Off/Official/Custom) never race in-flight loads or close a playing Clip.
+    private val audioDispatcher = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "nuvio-nav-sound").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + audioDispatcher)
 
     private const val MODE_KEY = "mode"
     private const val VOLUME_KEY = "volume_percent"
@@ -47,8 +55,8 @@ internal actual object NavigationSoundPlatform {
     private const val NAVIGATE_DEBOUNCE_MS = 60L
     private const val MAX_CUSTOM_SOUND_BYTES = 5L * 1024L * 1024L
 
-    private val clipLock = Any()
     private val clips = mutableMapOf<NavigationSoundEvent, LoadedClip>()
+    private var backendMode: NavigationSoundMode = NavigationSoundMode.Off
 
     @Volatile
     private var lastNavigateAtMs: Long = 0L
@@ -80,6 +88,7 @@ internal actual object NavigationSoundPlatform {
 
     actual fun syncAudioBackend(state: NavigationSoundUiState) {
         scope.launch {
+            backendMode = state.mode
             if (state.mode == NavigationSoundMode.Off) {
                 releaseAllClips()
                 return@launch
@@ -106,15 +115,19 @@ internal actual object NavigationSoundPlatform {
             lastNavigateAtMs = now
         }
         val gainDb = navigationSoundVolumeToGainDb(state.volumePercent)
-        val sourceKey = sourceKeyFor(event, state)
-        val existing = synchronized(clipLock) {
-            clips[event]?.takeIf { it.sourceKey == sourceKey }?.clip
-        }
-        if (existing != null) {
-            triggerClip(existing, gainDb)
-            return
-        }
         scope.launch {
+            if (!bypassPlaybackMute && backendMode == NavigationSoundMode.Off) return@launch
+            if (bypassPlaybackMute && backendMode == NavigationSoundMode.Off) {
+                // One-shot preview while sounds are Off: don't hold a Clip open in the cache.
+                val transientClip = loadClipForState(event, state, gainDb) ?: return@launch
+                transientClip.addLineListener { lineEvent ->
+                    if (lineEvent.type == LineEvent.Type.STOP) {
+                        runCatching { transientClip.close() }
+                    }
+                }
+                triggerClip(transientClip, gainDb)
+                return@launch
+            }
             val loaded = ensureClipLoaded(event, state, gainDb) ?: return@launch
             triggerClip(loaded, gainDb)
         }
@@ -206,34 +219,34 @@ internal actual object NavigationSoundPlatform {
         }
     }
 
+    private fun loadClipForState(
+        event: NavigationSoundEvent,
+        state: NavigationSoundUiState,
+        gainDb: Float,
+    ): Clip? {
+        val customPath = if (state.mode == NavigationSoundMode.Custom) {
+            state.customPathFor(event).trim()
+        } else {
+            ""
+        }
+        return customPath.takeIf { it.isNotEmpty() }?.let { loadFileClip(File(it), gainDb) }
+            ?: loadOfficialClip(event, gainDb)
+            ?: synthesizeFallbackClip(event, gainDb)
+    }
+
     private fun ensureClipLoaded(
         event: NavigationSoundEvent,
         state: NavigationSoundUiState,
         gainDb: Float,
     ): Clip? {
         val desiredKey = sourceKeyFor(event, state)
-        synchronized(clipLock) {
-            val current = clips[event]
-            if (current != null && current.sourceKey == desiredKey) {
-                tuneVolume(current.clip, gainDb)
-                return current.clip
-            }
+        val current = clips[event]
+        if (current != null && current.sourceKey == desiredKey) {
+            tuneVolume(current.clip, gainDb)
+            return current.clip
         }
-        val customPath = if (state.mode == NavigationSoundMode.Custom) {
-            state.customPathFor(event).trim()
-        } else {
-            ""
-        }
-        val newClip = (customPath.takeIf { it.isNotEmpty() }?.let { loadFileClip(File(it), gainDb) }
-            ?: loadOfficialClip(event, gainDb)
-            ?: synthesizeFallbackClip(event, gainDb))
-            ?: return null
-
-        val previous = synchronized(clipLock) {
-            val old = clips[event]
-            clips[event] = LoadedClip(desiredKey, newClip)
-            old
-        }
+        val newClip = loadClipForState(event, state, gainDb) ?: return null
+        val previous = clips.put(event, LoadedClip(desiredKey, newClip))
         if (previous != null && previous.clip !== newClip) {
             runCatching {
                 previous.clip.stop()
@@ -244,9 +257,8 @@ internal actual object NavigationSoundPlatform {
     }
 
     private fun releaseAllClips() {
-        val old = synchronized(clipLock) {
-            clips.values.toList().also { clips.clear() }
-        }
+        val old = clips.values.toList()
+        clips.clear()
         old.forEach { loaded ->
             runCatching {
                 loaded.clip.stop()
@@ -287,9 +299,14 @@ internal actual object NavigationSoundPlatform {
     private fun openClipFromStream(source: AudioInputStream, gainDb: Float): Clip = source.use { raw ->
         toPlayablePcm16(raw).use { pcm ->
             val clip = AudioSystem.getClip()
-            clip.open(pcm)
-            tuneVolume(clip, gainDb)
-            clip
+            try {
+                clip.open(pcm)
+                tuneVolume(clip, gainDb)
+                clip
+            } catch (t: Throwable) {
+                runCatching { clip.close() }
+                throw t
+            }
         }
     }
 
@@ -392,10 +409,16 @@ internal actual object NavigationSoundPlatform {
 
     private fun createClipFromPcm(pcmData: ByteArray, sampleRate: Float, gainDb: Float): Clip {
         val format = AudioFormat(sampleRate, 16, 1, true, false)
-        val audioStream = AudioInputStream(ByteArrayInputStream(pcmData), format, pcmData.size.toLong() / 2)
-        val clip = AudioSystem.getClip()
-        clip.open(audioStream)
-        tuneVolume(clip, gainDb)
-        return clip
+        return AudioInputStream(ByteArrayInputStream(pcmData), format, pcmData.size.toLong() / 2).use { audioStream ->
+            val clip = AudioSystem.getClip()
+            try {
+                clip.open(audioStream)
+                tuneVolume(clip, gainDb)
+                clip
+            } catch (t: Throwable) {
+                runCatching { clip.close() }
+                throw t
+            }
+        }
     }
 }

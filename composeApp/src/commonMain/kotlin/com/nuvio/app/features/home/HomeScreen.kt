@@ -549,8 +549,15 @@ fun HomeScreen(
         libraryDisplaySettings.sortOption.needsFacts()
     // The debrid cloud listing is fetched when a library view first shows, not at launch: TorBox alone was
     // three list calls, 1.6 s and ~620 KB on every start (2026-11-29) for sections only Library mode draws.
+    // Keyed on Debrid cloud settings too, because HomeScreen stays alive in KeptAliveLayer while Settings is open.
     val inLibraryMode = contentMode is HomeContentMode.Library
-    LaunchedEffect(inLibraryMode) {
+    val debridCloudSettings by com.nuvio.app.features.debrid.DebridSettingsRepository.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(
+        inLibraryMode,
+        debridCloudSettings.cloudLibraryEnabled,
+        debridCloudSettings.cloudLibraryWindow,
+        debridCloudSettings.providerApiKeys,
+    ) {
         if (inLibraryMode) CloudLibraryRepository.ensureLoaded()
     }
     LaunchedEffect(contentMode, libraryUiState.sections, libraryFiltersNeedFacts) {

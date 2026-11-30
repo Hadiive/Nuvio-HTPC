@@ -127,7 +127,7 @@ object UsenetEngine {
         Thread(runnable, "nuvio-usenet-io").apply { isDaemon = true }
     }
 
-    private var process: Process? = null
+    @Volatile private var process: Process? = null
     @Volatile private var processProfile: String? = null
     @Volatile private var endpoint: String? = null
     @Volatile private var token: String? = null
@@ -145,13 +145,15 @@ object UsenetEngine {
      */
     fun warmUp() {
         if (!isInstalled) return
-        if (process?.isAlive == true && endpoint != null) return
         val sources = UsenetSettingsRepository.sources
         if (sources.providers.none { it.enabled }) return
         val configuration = UsenetSettingsRepository.engine
         scope.launch {
             mutex.withLock {
-                if (process?.isAlive == true && endpoint != null) return@withLock
+                if (process?.isAlive == true && endpoint != null) {
+                    if (sessionId == null) scheduleIdleStop()
+                    return@withLock
+                }
                 runCatching {
                     start(configuration)
                     if (sessionId == null) scheduleIdleStop()
@@ -491,22 +493,23 @@ object UsenetEngine {
         val child = ProcessBuilder(binary.absolutePath).start()
         process = child
         processProfile = configuration.profile
-        reader.execute { drainQuietly(child.errorStream) }
-        val cacheDir = usenetNzbCacheDir().apply { mkdirs() }
-        val bootstrap = buildJsonObject {
-            put("token", secret)
-            put("nzbCacheDir", cacheDir.absolutePath)
-            put("memoryMiB", when (configuration.profile) { "low-memory" -> 96; "throughput" -> 384; else -> 192 })
-            // Go reads the Windows certificate store itself; no roots need to be passed.
-            putJsonArray("certificates") {}
-        }
-        // Stdin stays open while the engine runs: its end (or Nuvio's) stops the engine.
-        child.outputStream.write((bootstrap.toString() + "\n").toByteArray())
-        child.outputStream.flush()
-        val ready = reader.submit<String> {
-            child.inputStream.bufferedReader().readLine() ?: throw IOException("Usenet engine exited before startup")
-        }
+        var ready: java.util.concurrent.Future<String>? = null
         try {
+            reader.execute { drainQuietly(child.errorStream) }
+            val cacheDir = usenetNzbCacheDir().apply { mkdirs() }
+            val bootstrap = buildJsonObject {
+                put("token", secret)
+                put("nzbCacheDir", cacheDir.absolutePath)
+                put("memoryMiB", when (configuration.profile) { "low-memory" -> 96; "throughput" -> 384; else -> 192 })
+                // Go reads the Windows certificate store itself; no roots need to be passed.
+                putJsonArray("certificates") {}
+            }
+            // Stdin stays open while the engine runs: its end (or Nuvio's) stops the engine.
+            child.outputStream.write((bootstrap.toString() + "\n").toByteArray())
+            child.outputStream.flush()
+            ready = reader.submit<String> {
+                child.inputStream.bufferedReader().readLine() ?: throw IOException("Usenet engine exited before startup")
+            }
             val record = json.parseToJsonElement(ready.get(15, TimeUnit.SECONDS)).jsonObject
             require(record["protocol"]?.jsonPrimitive?.int == 1)
             val port = record["port"]!!.jsonPrimitive.int
@@ -516,7 +519,7 @@ object UsenetEngine {
             UsenetEngineUrls.remember(port)
             log.i { "Usenet engine started on 127.0.0.1:$port" }
         } catch (e: Exception) {
-            ready.cancel(true)
+            ready?.cancel(true)
             stopLocked()
             throw UsenetPreparationException("The Usenet engine did not start", UsenetPreparationException.Scope.ENGINE)
         }

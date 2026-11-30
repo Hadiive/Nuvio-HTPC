@@ -215,10 +215,16 @@ class NewznabClient(
                 if (answers.all { it.isFailure }) answers.first().getOrThrow()
                 answers.flatMap { it.getOrDefault(emptyList()) }.distinctBy { it.nzbUrl }
             }
-            // AUTO: by ID, and by title when the ID search found nothing (an indexer that files the
-            // title without its IDs, or under other ones).
-            else -> searchBy(indexer, request, caps, results, byTitle = false).ifEmpty {
-                if (request.title.isNullOrBlank()) emptyList() else searchByTitles(indexer, request, caps, results)
+            // AUTO: by ID, and by title when the ID search found nothing usable for the full request
+            // (an indexer that files the title without its IDs, or returned only a namesake under the ID).
+            else -> {
+                val byId = searchBy(indexer, request, caps, results, byTitle = false)
+                val usableById = if (request.series) NewznabProtocol.seriesResultsOf(request, byId) else byId
+                if (usableById.isNotEmpty() || request.title.isNullOrBlank()) {
+                    byId
+                } else {
+                    (byId + searchByTitles(indexer, request, caps, results)).distinctBy { it.nzbUrl }
+                }
             }
         }
     }

@@ -6398,6 +6398,7 @@ private:
         retireThumbnailWorker(request.sourceUrl, request.headerLines);
 
         // Everything a fresh instance starts a file with (see startMpv and the member defaults).
+        const bool restoreHrSeek = restoreHrSeekNoAfterInitialStart;
         deferredAnimeSvpFilter = request.animeSvpFilter;
         resetPerFileStartupState(request.playWhenReady);
         playbackRestartPendingForFile = false;
@@ -6452,6 +6453,9 @@ private:
                 api.setPropertyString(mpv, key.c_str(), value.c_str());
             }
             runtimePropertyBaseline.clear();
+            if (restoreHrSeek) {
+                api.setPropertyString(mpv, "hr-seek", "no");
+            }
             // Track choices and the subtitle offset were the previous file's; the app picks and
             // applies them again once the new track list is in.
             api.setPropertyString(mpv, "aid", "auto");

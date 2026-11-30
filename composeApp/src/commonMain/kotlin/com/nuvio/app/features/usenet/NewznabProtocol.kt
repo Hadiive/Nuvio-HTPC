@@ -24,8 +24,9 @@ data class UsenetSearchRequest(
     /** A movie's other names, its alternative titles and translations; null when unknown. */
     val otherTitles: List<String>? = null,
     val year: Int? = null,
-    /** A series' searched season's first air year, and the year it last aired: release names give these too. */
+    /** A series' searched season's first air year, optional end year (for multi-year seasons), and the year it last aired. */
     val seasonYear: Int? = null,
+    val seasonEndYear: Int? = null,
     val lastYear: Int? = null,
     /** A series' origin countries (US, GB), which some release names give, as in The.Office.US. */
     val countries: Set<String> = emptySet(),
@@ -56,7 +57,7 @@ data class UsenetNamesake(val year: Int?, val countries: Set<String> = emptySet(
  * [NewznabProtocol.withoutNamesakeReleases] in BuiltInUsenet's formatting).
  */
 internal fun UsenetSearchRequest.searchIdentity(): UsenetSearchRequest =
-    copy(seasonYear = null, lastYear = null, countries = emptySet(), namesakes = null, votes = null)
+    copy(seasonYear = null, seasonEndYear = null, lastYear = null, countries = emptySet(), namesakes = null, votes = null)
 
 /**
  * How anime releases may number one episode. Fansub groups name the entry the user opened
@@ -563,7 +564,10 @@ object NewznabProtocol {
         val fits = { year: Int ->
             when {
                 first == null -> true
-                show.seasonYear != null -> listOf(first, show.seasonYear).any { kotlin.math.abs(year - it) <= 1 }
+                show.seasonYear != null -> {
+                    val end = maxOf(show.seasonYear, show.seasonEndYear ?: show.seasonYear)
+                    kotlin.math.abs(year - first) <= 1 || year in (show.seasonYear - 1)..(end + 1)
+                }
                 else -> year >= first - 1 && show.lastYear.let { last -> last == null || year <= maxOf(last, first) + 1 }
             }
         }

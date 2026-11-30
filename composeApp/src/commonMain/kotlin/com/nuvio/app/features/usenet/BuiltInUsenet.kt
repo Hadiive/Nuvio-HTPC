@@ -449,6 +449,18 @@ object BuiltInUsenet {
         }
         val year = yearOf(if (request.series) names?.firstAirDate else names?.releaseDate)
             ?: meta?.releaseInfo?.let { YEAR.find(it)?.value?.toIntOrNull() }
+        val lastYear = yearOf(names?.lastAirDate)
+        fun seasonYearRangeFor(tmdbSeason: Int?): Pair<Int?, Int?> {
+            val seasonAirYears = names?.seasonAirYears ?: return null to null
+            val start = tmdbSeason?.takeIf { it > 0 }?.let { seasonAirYears[it] } ?: return null to null
+            val laterSeasonStart = seasonAirYears.entries
+                .filter { it.key > tmdbSeason }
+                .minByOrNull { it.key }
+                ?.value
+            val end = (laterSeasonStart ?: lastYear)?.coerceAtLeast(start) ?: start
+            return start to end
+        }
+        val (baseSeasonYear, baseSeasonEndYear) = seasonYearRangeFor(request.season)
         val base = request.copy(
             imdbId = imdb,
             tmdbId = tmdb,
@@ -457,8 +469,9 @@ object BuiltInUsenet {
             originalTitle = names?.originalTitle?.takeIf { !it.equals(title, ignoreCase = true) },
             otherTitles = names?.alternativeTitles,
             year = year,
-            seasonYear = request.season?.let { names?.seasonAirYears?.get(it) },
-            lastYear = yearOf(names?.lastAirDate),
+            seasonYear = baseSeasonYear,
+            seasonEndYear = baseSeasonEndYear,
+            lastYear = lastYear,
             countries = names?.originCountry.orEmpty().toSet(),
             namesakes = namesakes,
             votes = names?.voteCount,
@@ -466,8 +479,16 @@ object BuiltInUsenet {
         if (!request.series || ids?.isAnime != true) return@coroutineScope base
         val numbered = animeNumbering(base, ids, native = native && videoId.explicitFranchiseCoords() == null,
             entryName = meta?.name.takeIf { native })
-        val resolvedSeasonYear = numbered.season?.let { names?.seasonAirYears?.get(it) } ?: numbered.seasonYear
-        if (resolvedSeasonYear == numbered.seasonYear) numbered else numbered.copy(seasonYear = resolvedSeasonYear)
+        // seasonAirYears is keyed by TMDB season number; animeNumbering prefers TVDB season numbers,
+        // so only look up when we have the TMDB season (or when TVDB did not remap it).
+        val tmdbSeasonForYear = ids.tmdbSeason
+            ?: numbered.season?.takeIf { ids.tvdbSeason == null }
+        val (resolvedSeasonYear, resolvedSeasonEndYear) = seasonYearRangeFor(tmdbSeasonForYear)
+        if (resolvedSeasonYear == numbered.seasonYear && resolvedSeasonEndYear == numbered.seasonEndYear) {
+            numbered
+        } else {
+            numbered.copy(seasonYear = resolvedSeasonYear, seasonEndYear = resolvedSeasonEndYear)
+        }
     }
 
     private fun yearOf(date: String?): Int? = date?.take(4)?.toIntOrNull()

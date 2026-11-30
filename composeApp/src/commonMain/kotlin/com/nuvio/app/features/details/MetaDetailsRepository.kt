@@ -97,14 +97,20 @@ object MetaDetailsRepository {
     // 80 was already tight - one measured session touched 107 distinct full-fetch keys, so it was
     // evicting entries it would need again - and hero summaries now share it as a third key class.
     // Entries are metadata records, so a few hundred is still cheap to hold.
-    private val cachedMetaByRequestKey = object : LinkedHashMap<String, CachedMetaEntry>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedMetaEntry>): Boolean =
-            size > 300
-    }
-    private val previewSeedsByRequestKey = object : LinkedHashMap<String, MetaPreview>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MetaPreview>): Boolean =
-            size > 32
-    }
+    private val cachedMetaByRequestKey: MutableMap<String, CachedMetaEntry> =
+        java.util.Collections.synchronizedMap(
+            object : LinkedHashMap<String, CachedMetaEntry>() {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedMetaEntry>): Boolean =
+                    size > 300
+            },
+        )
+    private val previewSeedsByRequestKey: MutableMap<String, MetaPreview> =
+        java.util.Collections.synchronizedMap(
+            object : LinkedHashMap<String, MetaPreview>() {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MetaPreview>): Boolean =
+                    size > 32
+            },
+        )
 
     /**
      * Registers the clicked card's [MetaPreview] so the details page can render its hero on
@@ -341,6 +347,7 @@ object MetaDetailsRepository {
                     return@launch
                 }
 
+                if (activeRequestKey != requestKey) return@launch
                 log.w { "No addon provides meta for type=$type id=$id" }
                 _uiState.value = MetaDetailsUiState(
                     errorMessage = getString(Res.string.details_no_addon_meta),
@@ -507,6 +514,7 @@ object MetaDetailsRepository {
                 return@launch
             }
 
+            if (activeRequestKey != requestKey) return@launch
             _uiState.value = MetaDetailsUiState(
                 errorMessage = getString(Res.string.details_load_failed_all_addons),
                 failedRequestKey = requestKey,
@@ -636,13 +644,12 @@ object MetaDetailsRepository {
                 // A record already decorated for more seasons than asked (Up Next's seed and next season, after
                 // Continue Watching asked for one of them, or the other way round) answers this one too.
                 val prefix = "$fullRequestKey:seasons="
-                // Written from other dispatchers too: a walk that races a write is just a miss.
-                runCatching {
+                synchronized(cachedMetaByRequestKey) {
                     cachedMetaByRequestKey.entries.firstOrNull { (key, _) ->
                         key.startsWith(prefix) &&
                             key.removePrefix(prefix).split(',').mapNotNull { it.toIntOrNull() }.toSet().containsAll(seasonScope)
                     }?.value?.baseMeta
-                }.getOrNull()?.let { return it }
+                }?.let { return it }
             }
             cachedMetaByRequestKey[requestKey]?.let { return it.baseMeta }
             val shared = fullMetaMutex.withLock {
@@ -864,7 +871,7 @@ object MetaDetailsRepository {
     /** Addon meta URLs that answered 404 this session; see [tryFetchMeta]. */
     private val metaNotFoundUrls = mutableSetOf<String>()
     private val metaNotFoundMutex = Mutex()
-    private val lightweightMetaCache = mutableMapOf<String, MetaDetails>()
+    private val lightweightMetaCache = java.util.concurrent.ConcurrentHashMap<String, MetaDetails>()
 
     // Guards lightweightMetaCache and inFlightLightweightMeta. Unlike cachedMetaByRequestKey,
     // this path is reached from arbitrary dispatchers (hero enrichment, catalog rows, detail

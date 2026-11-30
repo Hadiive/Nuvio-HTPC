@@ -176,6 +176,23 @@ class DebridFileSelectorTest {
     }
 
     @Test
+    fun `ampersand-normalized full path runs before ambiguous exact basename`() {
+        val files = listOf(
+            TorboxTorrentFileDto(id = 1, name = "Show and Tell/Season 1/Episode 01.mkv", size = 200),
+            TorboxTorrentFileDto(id = 2, name = "Show and Tell/Season 2/Episode 01.mkv", size = 100),
+        )
+
+        val selected = TorboxFileSelector().selectFile(
+            files = files,
+            resolve = resolve(filename = "Show & Tell/Season 2/Episode 01.mkv"),
+            season = null,
+            episode = null,
+        )
+
+        assertEquals(2, selected?.id)
+    }
+
+    @Test
     fun `exact path distinguishes repeated basenames and handles windows separators`() {
         val files = listOf(
             TorboxTorrentFileDto(id = 1, name = "Show/Season 1/Episode 02.mkv", size = 200),

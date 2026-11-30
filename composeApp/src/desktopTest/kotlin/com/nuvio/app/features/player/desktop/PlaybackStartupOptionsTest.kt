@@ -137,4 +137,15 @@ class PlaybackStartupOptionsTest {
         val roundTripped = json.decodeFromString<UsenetIndexer>(json.encodeToString(enabled))
         assertTrue(roundTripped.allowPrefetch)
     }
+
+    @Test
+    fun mpvOptionsAllowSourceReplacementIgnoresPerFileStartSeconds() {
+        val resumed = listOf("ytdl=no", "@nuvio-trace-id=1", "@nuvio-start-seconds=380.672", "force-media-title=Ep 1")
+        val fresh = listOf("ytdl=no", "@nuvio-trace-id=2", "force-media-title=Ep 2")
+        val differentInstance = listOf("ytdl=yes", "@nuvio-trace-id=3")
+
+        assertTrue(mpvOptionsAllowSourceReplacement(resumed, fresh))
+        assertTrue(mpvOptionsAllowSourceReplacement(fresh, resumed))
+        assertFalse(mpvOptionsAllowSourceReplacement(resumed, differentInstance))
+    }
 }

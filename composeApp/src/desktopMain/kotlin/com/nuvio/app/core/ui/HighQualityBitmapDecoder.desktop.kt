@@ -55,9 +55,14 @@ internal class HighQualityBitmapDecoder(
             val nothingToReduce = targetWidth >= encoded.width && targetHeight >= encoded.height
             val jpegScaled = if (nothingToReduce) null else decodeJpegEighths(bytes, targetWidth, targetHeight)
             val maxHeroWidth = ImageCacheSettingsRepository.settings.value.backdropResolution.maxWidthPx
-            // Backdrop Resolution governs hero backdrops only; other artwork keeps its own sizing.
-            val cappedBelowSource = maxHeroWidth != null && options.size.isHeroArtworkSize() &&
-                encoded.width > maxHeroWidth && targetWidth < encoded.width
+            // Backdrop Resolution governs hero backdrops only; truly unsized (Size.ORIGINAL) decodes
+            // above UnsizedMaxDecodePx must also honor their cap instead of staying at source size.
+            val unsizedCapped = !options.hasDesktopArtworkDestinationSize() &&
+                maxOf(encoded.width, encoded.height) > UnsizedMaxDecodePx &&
+                (targetWidth < encoded.width || targetHeight < encoded.height)
+            val cappedBelowSource = unsizedCapped ||
+                (maxHeroWidth != null && options.size.isHeroArtworkSize() &&
+                    encoded.width > maxHeroWidth && targetWidth < encoded.width)
             val keepSourceSize = nothingToReduce ||
                 (!cappedBelowSource && keepsSourceSizeForGpu(encoded.width, encoded.height, targetWidth, targetHeight))
             val bitmap = if (jpegScaled != null) {

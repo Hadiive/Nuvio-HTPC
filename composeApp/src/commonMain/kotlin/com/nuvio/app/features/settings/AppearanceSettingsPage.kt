@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -778,7 +779,8 @@ private fun NavigationSoundsSettingsSection(isTablet: Boolean) {
                                 SettingsGlassButton(
                                     text = label,
                                     onClick = { NavigationSoundRepository.preview(event) },
-                                    modifier = Modifier.width(86.dp),
+                                    fillControlWidth = false,
+                                    modifier = Modifier.widthIn(min = 86.dp),
                                 )
                             }
                         }
@@ -848,7 +850,8 @@ private fun NavigationSoundsSettingsSection(isTablet: Boolean) {
                                     onClick = {
                                         scope.launch { NavigationSoundRepository.pickCustomSound(event) }
                                     },
-                                    modifier = Modifier.width(104.dp),
+                                    fillControlWidth = false,
+                                    modifier = Modifier.widthIn(min = 104.dp),
                                 )
                             }
                         }

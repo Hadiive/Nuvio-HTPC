@@ -657,8 +657,10 @@ internal class NativePlayerController(
             return false
         }
         livePending = pending
-        // The bridge put the prefetch limits back to the instance's starting (preset) values.
+        // The bridge put the prefetch limits and runtimePropertyBaseline (including subtitle
+        // style overrides applied via setMpvProperty) back to the instance's starting values.
         meteredPrefetchFrozen = false
+        subtitleStyleAppliedHandle = 0L
         if (pending.tracePlaybackStart) PlaybackStartTrace.mark("nativeSourceReplaced")
         playerReuseLog.i { "next source loaded into the live player" }
         // The controls page stays: clear what a freshly loaded page would not have.
@@ -3037,7 +3039,7 @@ internal fun guardedInitialStartOption(
                 )
     if (!isTrustedNonPlaceholder) return null
     val seconds = initialPositionMs.toDouble() / 1000.0
-    return "@nuvio-start-seconds=${String.format(java.util.Locale.US, "%.3f", seconds)}"
+    return "$MPV_INITIAL_START_SECONDS_OPTION_PREFIX${String.format(java.util.Locale.US, "%.3f", seconds)}"
 }
 
 internal fun buildDesktopUserMpvOptions(
@@ -3303,6 +3305,7 @@ private val compactPressLog = Logger.withTag("PlayerPip")
 private val playerReuseLog = Logger.withTag("PlayerReuse")
 
 internal const val MPV_TRACE_ID_OPTION_PREFIX = "@nuvio-trace-id="
+internal const val MPV_INITIAL_START_SECONDS_OPTION_PREFIX = "@nuvio-start-seconds="
 
 /**
  * Loading the next source into the live player (see NativePlayerController.canReuseLivePlayer) is
@@ -3322,7 +3325,9 @@ private val nativePlayerReuseEnabled: Boolean by lazy {
  */
 internal fun mpvOptionsAllowSourceReplacement(liveOptions: List<String>, nextOptions: List<String>): Boolean {
     fun instanceLevel(options: List<String>) = options.filterNot { option ->
-        option.startsWith(MPV_TRACE_ID_OPTION_PREFIX) || option.startsWith("force-media-title=")
+        option.startsWith(MPV_TRACE_ID_OPTION_PREFIX) ||
+            option.startsWith(MPV_INITIAL_START_SECONDS_OPTION_PREFIX) ||
+            option.startsWith("force-media-title=")
     }
     return instanceLevel(liveOptions) == instanceLevel(nextOptions)
 }

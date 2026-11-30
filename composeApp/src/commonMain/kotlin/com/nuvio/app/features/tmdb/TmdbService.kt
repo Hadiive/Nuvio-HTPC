@@ -920,7 +920,8 @@ object TmdbService {
         }
         val seasonAirYears = if (isTv) {
             body.seasons.mapNotNull { season ->
-                if (season.seasonNumber < 0) return@mapNotNull null
+                // Season 0 (Specials) spans the entire series run; its air_date is only the first special.
+                if (season.seasonNumber <= 0) return@mapNotNull null
                 val airYear = season.airDate?.take(4)?.toIntOrNull() ?: return@mapNotNull null
                 season.seasonNumber to airYear
             }.toMap()

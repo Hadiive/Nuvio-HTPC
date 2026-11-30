@@ -570,7 +570,7 @@ fun MetaDetailsScreen(
                 )
             }
 
-            displayedMeta == null && uiState.errorMessage != null -> {
+            displayedMeta == null && loadFailedForRoute -> {
                 Column(
                     modifier = Modifier
                         .align(Alignment.Center)

@@ -498,6 +498,15 @@ class NewznabProtocolTest {
         // With the season's year unknown, any year of the series' run.
         val unknownSeason = american.copy(seasonYear = null, lastYear = 2019)
         assertEquals(listOf("Suits.2016.S09E01.1080p"), seriesKept(unknownSeason, "Suits.2016.S09E01.1080p", "Suits.2022.S09E01.1080p"))
+        // A multi-year season accepts broadcast years across seasonYear..seasonEndYear.
+        val multiYearSeason = UsenetSearchRequest(
+            title = "Attack on Titan", year = 2013, seasonYear = 2020, seasonEndYear = 2023,
+            series = true, season = 4, episode = 29,
+        )
+        assertEquals(
+            listOf("Attack.on.Titan.S04E29.2023.1080p"),
+            seriesKept(multiYearSeason, "Attack.on.Titan.S04E29.2023.1080p", "Attack.on.Titan.S04E29.2017.1080p"),
+        )
     }
 
     @Test fun `title words, dates and spans of years are not a series' year`() {

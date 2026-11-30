@@ -50,7 +50,10 @@ internal object TmdbCardDiskCache {
     private const val RECENT_AIR_DAYS = 21L
 
     private val persister = CoalescingCachePersister(tag = "tmdbCard", writeDelayMs = WRITE_DELAY_MS) {
-        val snapshot = mutex.withLock { entries?.toMap() } ?: return@CoalescingCachePersister
+        if (lifetimeMs() <= 0L) return@CoalescingCachePersister
+        val snapshot = mutex.withLock {
+            if (lifetimeMs() <= 0L) null else entries?.toMap()
+        } ?: return@CoalescingCachePersister
         TmdbCardCacheStorage.write { output ->
             json.encodeJsonMap(output, snapshot, StoredTmdbCardEntry.serializer()) { it }
         }
@@ -81,7 +84,7 @@ internal object TmdbCardDiskCache {
 
     /** Drops everything, in memory and on disk. Called when the Metadata Cache setting is turned off. */
     suspend fun clear() {
-        mutex.withLock { entries = mutableMapOf() }
+        mutex.withLock { entries = null }
         withContext(Dispatchers.Default) { TmdbCardCacheStorage.clear() }
     }
 
@@ -101,8 +104,9 @@ internal object TmdbCardDiskCache {
     private suspend fun write(key: String, build: (Long) -> StoredTmdbCardEntry) {
         if (lifetimeMs() <= 0L) return
         val stored = build(System.currentTimeMillis())
-        withContext(Dispatchers.Default) {
+        val wrote = withContext(Dispatchers.Default) {
             mutex.withLock {
+                if (lifetimeMs() <= 0L) return@withLock false
                 val map = ensureLoaded()
                 map.remove(key)
                 map[key] = stored
@@ -111,9 +115,10 @@ internal object TmdbCardDiskCache {
                         .take(map.size - MAX_ENTRIES)
                         .forEach { map.remove(it.key) }
                 }
+                true
             }
         }
-        persister.schedule()
+        if (wrote) persister.schedule()
     }
 
     private fun ensureLoaded(): MutableMap<String, StoredTmdbCardEntry> {
