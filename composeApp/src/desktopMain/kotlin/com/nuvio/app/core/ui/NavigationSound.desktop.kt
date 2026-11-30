@@ -18,9 +18,12 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.Clip
 import javax.sound.sampled.FloatControl
 import javax.sound.sampled.LineEvent
-import javax.swing.JFileChooser
+import java.awt.Dialog
+import java.awt.FileDialog
+import java.awt.Frame
+import java.awt.KeyboardFocusManager
+import java.awt.Window
 import javax.swing.SwingUtilities
-import javax.swing.filechooser.FileNameExtensionFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -183,15 +186,25 @@ internal actual object NavigationSoundPlatform {
                 ?.let { if (it.isDirectory) it else it.parentFile }
                 ?.takeIf { it.isDirectory }
                 ?: File(System.getProperty("user.home", "."))
-            val chooser = JFileChooser(initialDir).apply {
-                dialogTitle = "Select navigation sound"
-                fileSelectionMode = JFileChooser.FILES_ONLY
-                isMultiSelectionEnabled = false
-                fileFilter = FileNameExtensionFilter("Audio files (WAV, AIFF, AU)", "wav", "aiff", "aif", "au")
+            // The native Windows open dialog, not JFileChooser: the native image has no Swing
+            // look-and-feel classes, so JFileChooser threw "no ComponentUI class" there and the
+            // Choose button did nothing. Owned by the app window so it cannot open behind it.
+            val title = "Select navigation sound"
+            val dialog = when (val owner = soundDialogOwner()) {
+                is Frame -> FileDialog(owner, title, FileDialog.LOAD)
+                is Dialog -> FileDialog(owner, title, FileDialog.LOAD)
+                else -> FileDialog(null as Frame?, title, FileDialog.LOAD)
+            }.apply {
+                directory = initialDir.absolutePath
+                // The Windows dialog filters by this pattern; the filter below is for other platforms.
+                file = "*.wav;*.aiff;*.aif;*.au"
+                setFilenameFilter { _, name -> name.substringAfterLast('.', "").lowercase() in CUSTOM_SOUND_EXTENSIONS }
             }
-            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                chosen = chooser.selectedFile
-            }
+            dialog.isVisible = true
+            val name = dialog.file
+            val directory = dialog.directory
+            dialog.dispose()
+            if (!name.isNullOrBlank() && directory != null) chosen = File(directory, name)
         }
         runCatching {
             if (SwingUtilities.isEventDispatchThread()) {
@@ -203,6 +216,16 @@ internal actual object NavigationSoundPlatform {
             log.w(error) { "Sound file chooser failed" }
         }
         return chosen
+    }
+
+    private val CUSTOM_SOUND_EXTENSIONS = setOf("wav", "aiff", "aif", "au")
+
+    private fun soundDialogOwner(): Window? {
+        val active = KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
+        if (active?.isShowing == true && (active is Frame || active is Dialog)) return active
+        return Window.getWindows()
+            .filter { it.isShowing && it is Frame }
+            .maxByOrNull { it.width.toLong() * it.height }
     }
 
     private fun sourceKeyFor(event: NavigationSoundEvent, state: NavigationSoundUiState): String {

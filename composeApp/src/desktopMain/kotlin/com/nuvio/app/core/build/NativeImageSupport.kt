@@ -127,6 +127,18 @@ internal object NativeImageSupport {
                 }
                 outcome.getOrThrow()
             }
+            // The Settings colour swatches' dialog, built the same way (HexColorPicker).
+            probe("color chooser") {
+                var outcome: Result<String> = Result.failure(IllegalStateException("did not run"))
+                javax.swing.SwingUtilities.invokeAndWait {
+                    outcome = runCatching {
+                        javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName())
+                        val chooser = javax.swing.JColorChooser()
+                        "${chooser.ui.javaClass.simpleName} panels=${chooser.chooserPanels.size}"
+                    }
+                }
+                outcome.getOrThrow()
+            }
             println("Info: (NativeSelfTest) done passed=$passed failed=$failed")
         }.apply { name = "nuvio-native-selftest"; isDaemon = true }.start()
     }
