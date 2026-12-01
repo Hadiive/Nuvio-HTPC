@@ -44,8 +44,9 @@ jobs:
 
       - name: Build app jar
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace :composeApp:desktopJar
+          ./gradlew --no-daemon --stacktrace :composeApp:desktopJar 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           JAR=$(ls composeApp/build/libs/*desktop*.jar | grep -v -- '-sources' | head -1)
           echo "Built: $JAR"
           unzip -l "$JAR" | grep -q 'com/nuvio/app/MainKt.class'
@@ -57,8 +58,8 @@ jobs:
         run: |
           TAG="${{ github.event.inputs.base_tag || 'Nightly' }}"
           mkdir -p "$RUNNER_TEMP/base"
-          gh release download "$TAG" -R UmbraProjects/Nuvio-HTPC -p '*.zip' -D "$RUNNER_TEMP/base"
-          ls -la "$RUNNER_TEMP/base"
+          gh release download "$TAG" -R UmbraProjects/Nuvio-HTPC -p '*.zip' -D "$RUNNER_TEMP/base" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          ls -la "$RUNNER_TEMP/base" | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Swap the app jar into the base zip
         run: |
@@ -90,3 +91,15 @@ jobs:
             --target windows-tv-adaptive --prerelease --latest=false \
             --title "Hadi Nightly (windows-tv-adaptive)" \
             --notes "Build of ${GITHUB_SHA::7}: $(git log -1 --format=%s)"
+
+      # So the build can be diagnosed without access to the Actions logs: on failure, the log is
+      # published as the "build-log" prerelease.
+      - name: Publish failure log
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch "$RUNNER_TEMP/build.log"
+          gh release delete build-log --cleanup-tag -y -R "$GITHUB_REPOSITORY" || true
+          gh release create build-log "$RUNNER_TEMP/build.log" -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "Last failed build log" --notes "${GITHUB_SHA::7}"
