@@ -8,11 +8,10 @@
 
   <p>
     Nuvio HTPC (Home Theatre PC) is a feature rich Windows media client for either desk or couch.
-    <br>To see it in action, click the image for a showcase video.<br/>
   </p> 
 </div>
 
-[![Nuvio TV Mode Demo](https://img.youtube.com/vi/txiM8_y2aD8/maxresdefault.jpg)](https://youtu.be/txiM8_y2aD8)
+![Nuvio HTPC Showcase](assets/showcase.webp)
 
 This fork is unaffiliated with the Nuvio team. If you're a Linux user check out [Slokker's Linux Fork.](https://github.com/iamSlokker/NuvioDesktop-Linux) It supports appimage, flatpack or debian. It's based on the nightly releases of this project.
 
