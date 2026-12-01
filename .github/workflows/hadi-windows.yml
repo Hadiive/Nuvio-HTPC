@@ -63,10 +63,12 @@ jobs:
 
       - name: Swap the app jar into the base zip
         run: |
-          set -e
+          exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
+          set -ex
           cd "$RUNNER_TEMP"
           ZIP=$(ls base/*.zip | head -1)
           mkdir out && cd out && unzip -q "../$ZIP"
+          find . -maxdepth 3 | head -80
           TARGET=""
           for j in $(find . -name '*.jar'); do
             if unzip -l "$j" 2>/dev/null | grep -q 'com/nuvio/app/MainKt.class'; then TARGET="$j"; break; fi
