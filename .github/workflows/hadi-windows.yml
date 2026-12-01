@@ -62,8 +62,12 @@ jobs:
             }
           }
           EOF
+          # The native pieces these tasks would build and pack into the jar come from the base zip instead.
           ./gradlew --no-daemon --no-configuration-cache --stacktrace -I "$RUNNER_TEMP/hadi.init.gradle" \
-            :composeApp:hadiCollectJars 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+            :composeApp:hadiCollectJars \
+            -x :composeApp:buildWindowsPlayerBridge -x :composeApp:prepareWindowsPlayerRuntime \
+            -x :composeApp:generateWindowsPlayerRuntimeIndex -x :composeApp:prepareWindowsPythonLib \
+            -x :composeApp:generateWindowsPythonLibIndex 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           ls composeApp/build/hadi-jars | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Download base runtime
