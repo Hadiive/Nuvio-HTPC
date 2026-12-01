@@ -89,7 +89,8 @@ jobs:
           JARS=composeApp/build/hadi-jars
           MAIN_JAR=$(cd $JARS && ls | grep -E '^composeApp.*desktop.*\.jar$' | grep -v sources | head -1)
           echo "Main jar: $MAIN_JAR"
-          "$JDK25/bin/jlink" --add-modules ALL-MODULE-PATH --strip-debug --no-header-files --no-man-pages \
+          MODS=$("$JDK25/bin/java" --list-modules | sed 's/@.*//' | tr -d '\r' | paste -sd, -)
+          "$JDK25/bin/jlink" --add-modules "$MODS" --strip-debug --no-header-files --no-man-pages \
             --output "$RUNNER_TEMP/rt"
           "$JDK25/bin/jpackage" --type app-image --name Nuvio --dest "$RUNNER_TEMP/img" \
             --input "$JARS" --main-jar "$MAIN_JAR" --main-class com.nuvio.app.MainKt \
