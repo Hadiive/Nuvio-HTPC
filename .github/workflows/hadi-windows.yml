@@ -59,6 +59,7 @@ jobs:
               from p.configurations.getByName('desktopRuntimeClasspath')
               from p.tasks.named('desktopJar')
               into p.layout.buildDirectory.dir('hadi-jars')
+              duplicatesStrategy = DuplicatesStrategy.EXCLUDE
             }
           }
           EOF
