@@ -69,8 +69,8 @@ HTPC is distributed as a zip file, there's no installer however it has seemless 
 
 Choose one of these two:
 
-1. [Main](https://github.com/UmbraProjects/NuvioDesktop/releases/latest) - new releases 1-2x per month, all of the changes on nightly within that period in a polished state. 
-2. [Nightly](https://github.com/UmbraProjects/NuvioDesktop/releases/tag/Nightly) - releases every 1-3 days, UI might be lacking polish, new features might not be completely finished. If you want to watch the development in "real time", submit bug reports and get new features ASAP this is for you.
+1. [Main](https://github.com/UmbraProjects/Nuvio-HTPC/releases/latest) - new releases 1-2x per month, all of the changes on nightly within that period in a polished state. 
+2. [Nightly](https://github.com/UmbraProjects/Nuvio-HTPC/releases/tag/Nightly) - releases every 1-3 days, UI might be lacking polish, new features might not be completely finished. If you want to watch the development in "real time", submit bug reports and get new features ASAP this is for you.
 
 After choosing your version, scroll to the bottom and click nuvio.zip. Once downloaded, extract it wherever you'd like and run nuvio.exe to start HTPC.
 
