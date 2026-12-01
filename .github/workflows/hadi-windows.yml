@@ -42,7 +42,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          # 21 for the Gradle daemon (gradle/gradle-daemon-jvm.properties), 25 for the bundled runtime.
+          java-version: |
+            25
+            21
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -77,12 +80,13 @@ jobs:
         run: |
           exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
           set -ex
+          JDK25="${JAVA_HOME_25_X64:-$JAVA_HOME}"
           JARS=composeApp/build/hadi-jars
           MAIN_JAR=$(cd $JARS && ls | grep -E '^composeApp.*desktop.*\.jar$' | grep -v sources | head -1)
           echo "Main jar: $MAIN_JAR"
-          "$JAVA_HOME/bin/jlink" --add-modules ALL-MODULE-PATH --strip-debug --no-header-files --no-man-pages \
+          "$JDK25/bin/jlink" --add-modules ALL-MODULE-PATH --strip-debug --no-header-files --no-man-pages \
             --output "$RUNNER_TEMP/rt"
-          "$JAVA_HOME/bin/jpackage" --type app-image --name Nuvio --dest "$RUNNER_TEMP/img" \
+          "$JDK25/bin/jpackage" --type app-image --name Nuvio --dest "$RUNNER_TEMP/img" \
             --input "$JARS" --main-jar "$MAIN_JAR" --main-class com.nuvio.app.MainKt \
             --runtime-image "$RUNNER_TEMP/rt" \
             --icon composeApp/src/desktopMain/resources/icons/nuvio-app-icon.ico \
