@@ -11,7 +11,11 @@
   </p> 
 </div>
 
-![Nuvio HTPC Showcase](assets/showcase.webp)
+[![Nuvio HTPC Showcase](assets/showcase.webp)](https://www.youtube.com/watch?v=KusiujkkP0Y)
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=KusiujkkP0Y">▶ Watch the full video showcase on YouTube</a>
+</p>
 
 This fork is unaffiliated with the Nuvio team. If you're a Linux user check out [Slokker's Linux Fork.](https://github.com/iamSlokker/NuvioDesktop-Linux) It supports appimage, flatpack or debian. It's based on the nightly releases of this project.
 
