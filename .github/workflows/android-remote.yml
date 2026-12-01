@@ -1,5 +1,6 @@
 name: Android remote
 
+# fork:hadi - also built from Hadiive/Nuvio-HTPC so the phone remote downloads from this fork.
 # fork:phone-remote - builds the Nuvio Remote app in remote-android/ and publishes the APK as the
 # rolling "NuvioRemote" prerelease, so the phone can download it straight from the Releases page.
 

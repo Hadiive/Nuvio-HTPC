@@ -75,7 +75,8 @@ import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-private const val gitHubOwner = "UmbraProjects"
+// fork:hadi - updates come from this fork's releases.
+private const val gitHubOwner = "Hadiive"
 private const val gitHubRepo = "Nuvio-HTPC"
 private const val gitHubApiBase = "https://api.github.com"
 private const val releaseChannelBranch = "windows-tv-adaptive"
@@ -1217,7 +1218,7 @@ private fun UpdaterHairline() {
     )
 }
 
-private const val NuvioHtpcRepoUrl = "https://github.com/UmbraProjects/Nuvio-HTPC"
+private const val NuvioHtpcRepoUrl = "https://github.com/Hadiive/Nuvio-HTPC"
 
 /** Display name for a channel, shared by the update dialog and the settings selector. */
 @Composable

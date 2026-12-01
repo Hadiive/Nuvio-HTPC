@@ -1,0 +1,92 @@
+name: Hadi Windows build
+
+# fork:hadi - builds this fork's app code and publishes it as the rolling "Nightly" prerelease of
+# Hadiive/Nuvio-HTPC, so the app's own updater (Nightly channel) picks up every change.
+#
+# The native side (libmpv, player bridge, engines, bundled Java runtime) is not rebuilt here: it is
+# taken from UmbraProjects' Nightly nuvio.zip and only the app's own jar is swapped for the one built
+# from this branch. ProGuard is off for desktop releases, so the swap is a plain jar replacement.
+# If a change ever adds a new library dependency, this overlay is not enough and needs a full build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_tag:
+        description: "UmbraProjects/Nuvio-HTPC release tag to take the native runtime from"
+        default: "Nightly"
+  push:
+    branches: [windows-tv-adaptive]
+    paths-ignore:
+      - 'remote-android/**'
+      - '**.md'
+      - '.github/workflows/android-remote.yml'
+
+concurrency:
+  group: hadi-windows
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build app jar
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :composeApp:desktopJar
+          JAR=$(ls composeApp/build/libs/*desktop*.jar | grep -v -- '-sources' | head -1)
+          echo "Built: $JAR"
+          unzip -l "$JAR" | grep -q 'com/nuvio/app/MainKt.class'
+          cp "$JAR" "$RUNNER_TEMP/app.jar"
+
+      - name: Download base runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.base_tag || 'Nightly' }}"
+          mkdir -p "$RUNNER_TEMP/base"
+          gh release download "$TAG" -R UmbraProjects/Nuvio-HTPC -p '*.zip' -D "$RUNNER_TEMP/base"
+          ls -la "$RUNNER_TEMP/base"
+
+      - name: Swap the app jar into the base zip
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          ZIP=$(ls base/*.zip | head -1)
+          mkdir out && cd out && unzip -q "../$ZIP"
+          TARGET=""
+          for j in $(find . -name '*.jar'); do
+            if unzip -l "$j" 2>/dev/null | grep -q 'com/nuvio/app/MainKt.class'; then TARGET="$j"; break; fi
+          done
+          if [ -z "$TARGET" ]; then echo "::error::App jar not found in base zip"; find . -maxdepth 3 | head -50; exit 1; fi
+          echo "Replacing $TARGET"
+          cp "$RUNNER_TEMP/app.jar" "$TARGET"
+          zip -q -r -X "$RUNNER_TEMP/nuvio.zip" .
+          ls -la "$RUNNER_TEMP/nuvio.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuvio
+          path: ${{ runner.temp }}/nuvio.zip
+
+      - name: Publish Nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete Nightly --cleanup-tag -y -R "$GITHUB_REPOSITORY" || true
+          gh release create Nightly "$RUNNER_TEMP/nuvio.zip" -R "$GITHUB_REPOSITORY" \
+            --target windows-tv-adaptive --prerelease --latest=false \
+            --title "Hadi Nightly (windows-tv-adaptive)" \
+            --notes "Build of ${GITHUB_SHA::7}: $(git log -1 --format=%s)"
