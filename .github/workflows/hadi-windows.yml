@@ -1,12 +1,13 @@
 name: Hadi Windows build
 
-# fork:hadi - builds this fork's app code and publishes it as the rolling "Nightly" prerelease of
+# fork:hadi - builds this fork for Windows and publishes it as the rolling "Nightly" prerelease of
 # Hadiive/Nuvio-HTPC, so the app's own updater (Nightly channel) picks up every change.
 #
-# The native side (libmpv, player bridge, engines, bundled Java runtime) is not rebuilt here: it is
-# taken from UmbraProjects' Nightly nuvio.zip and only the app's own jar is swapped for the one built
-# from this branch. ProGuard is off for desktop releases, so the swap is a plain jar replacement.
-# If a change ever adds a new library dependency, this overlay is not enough and needs a full build.
+# UmbraProjects ships a GraalVM native image, which needs a long list of local toolchains. This
+# build runs the same app code on a bundled Java runtime instead (a jpackage app image, the way the
+# app ran before the native image), and takes the native side it loads beside Nuvio.exe (libmpv,
+# player bridge, engines, resources) from UmbraProjects' Nightly nuvio.zip. If a change touches the
+# C++ in src/desktopMain/native, that native side has to be rebuilt too; this build does not do it.
 
 on:
   workflow_dispatch:
@@ -30,53 +31,77 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    runs-on: windows-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build app jar
+      - name: Build app and collect its jars
         run: |
           set -o pipefail
-          chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace :composeApp:desktopJar 2>&1 | tee -a "$RUNNER_TEMP/build.log"
-          JAR=$(ls composeApp/build/libs/*desktop*.jar | grep -v -- '-sources' | head -1)
-          echo "Built: $JAR"
-          unzip -l "$JAR" | grep -q 'com/nuvio/app/MainKt.class'
-          cp "$JAR" "$RUNNER_TEMP/app.jar"
+          cat > "$RUNNER_TEMP/hadi.init.gradle" <<'EOF'
+          gradle.projectsEvaluated {
+            def p = rootProject.findProject(':composeApp')
+            p.tasks.register('hadiCollectJars', Copy) {
+              from p.configurations.getByName('desktopRuntimeClasspath')
+              from p.tasks.named('desktopJar')
+              into p.layout.buildDirectory.dir('hadi-jars')
+            }
+          }
+          EOF
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace -I "$RUNNER_TEMP/hadi.init.gradle" \
+            :composeApp:hadiCollectJars 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          ls composeApp/build/hadi-jars | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Download base runtime
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail
           TAG="${{ github.event.inputs.base_tag || 'Nightly' }}"
           mkdir -p "$RUNNER_TEMP/base"
           gh release download "$TAG" -R UmbraProjects/Nuvio-HTPC -p '*.zip' -D "$RUNNER_TEMP/base" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
-          ls -la "$RUNNER_TEMP/base" | tee -a "$RUNNER_TEMP/build.log"
+          cd "$RUNNER_TEMP/base" && unzip -q *.zip && ls
 
-      - name: Swap the app jar into the base zip
+      - name: Package app image
         run: |
           exec > >(tee -a "$RUNNER_TEMP/build.log") 2>&1
           set -ex
-          cd "$RUNNER_TEMP"
-          ZIP=$(ls base/*.zip | head -1)
-          mkdir out && cd out && unzip -q "../$ZIP"
-          find . -maxdepth 3 | head -80
-          TARGET=""
-          for j in $(find . -name '*.jar'); do
-            if unzip -l "$j" 2>/dev/null | grep -q 'com/nuvio/app/MainKt.class'; then TARGET="$j"; break; fi
-          done
-          if [ -z "$TARGET" ]; then echo "::error::App jar not found in base zip"; find . -maxdepth 3 | head -50; exit 1; fi
-          echo "Replacing $TARGET"
-          cp "$RUNNER_TEMP/app.jar" "$TARGET"
-          zip -q -r -X "$RUNNER_TEMP/nuvio.zip" .
+          JARS=composeApp/build/hadi-jars
+          MAIN_JAR=$(cd $JARS && ls | grep -E '^composeApp.*desktop.*\.jar$' | grep -v sources | head -1)
+          echo "Main jar: $MAIN_JAR"
+          "$JAVA_HOME/bin/jlink" --add-modules ALL-MODULE-PATH --strip-debug --no-header-files --no-man-pages \
+            --output "$RUNNER_TEMP/rt"
+          "$JAVA_HOME/bin/jpackage" --type app-image --name Nuvio --dest "$RUNNER_TEMP/img" \
+            --input "$JARS" --main-jar "$MAIN_JAR" --main-class com.nuvio.app.MainKt \
+            --runtime-image "$RUNNER_TEMP/rt" \
+            --icon composeApp/src/desktopMain/resources/icons/nuvio-app-icon.ico \
+            --vendor "Hadi" --description "Nuvio HTPC (Hadi)" \
+            --java-options "-Dskiko.renderApi=DIRECT3D" \
+            --java-options "-Dsun.java2d.d3d=false" \
+            --java-options "-Dcompose.application.resources.dir=\$APPDIR/resources" \
+            --java-options "--add-opens=java.desktop/java.awt=ALL-UNNAMED" \
+            --java-options "--add-opens=java.desktop/sun.awt.windows=ALL-UNNAMED" \
+            --java-options "--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED" \
+            --java-options "--enable-native-access=ALL-UNNAMED" \
+            --java-options "-XX:ErrorFile=\$APPDIR/nuvio_hs_err_pid%p.log"
+          IMG="$RUNNER_TEMP/img/Nuvio"
+          BASE=$(ls -d "$RUNNER_TEMP"/base/*/ | head -1)
+          # Everything UmbraProjects ships beside its Nuvio.exe, except the native-image launcher itself.
+          (cd "$BASE" && find . -mindepth 1 -maxdepth 1 ! -iname 'Nuvio.exe' ! -iname 'app' ! -iname 'runtime' -exec cp -r {} "$IMG/" \;)
+          if [ -d "$BASE/resources" ]; then cp -r "$BASE/resources" "$IMG/app/resources"; fi
+          ls "$IMG" | head -40
+          cd "$RUNNER_TEMP/img" && 7z a -tzip -mx=5 "$RUNNER_TEMP/nuvio.zip" Nuvio > /dev/null
           ls -la "$RUNNER_TEMP/nuvio.zip"
 
       - uses: actions/upload-artifact@v4
@@ -93,6 +118,7 @@ jobs:
             --target windows-tv-adaptive --prerelease --latest=false \
             --title "Hadi Nightly (windows-tv-adaptive)" \
             --notes "Build of ${GITHUB_SHA::7}: $(git log -1 --format=%s)"
+          gh release delete build-log --cleanup-tag -y -R "$GITHUB_REPOSITORY" || true
 
       # So the build can be diagnosed without access to the Actions logs: on failure, the log is
       # published as the "build-log" prerelease.
