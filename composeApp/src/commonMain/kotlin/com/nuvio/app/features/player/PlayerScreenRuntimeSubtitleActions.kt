@@ -280,7 +280,10 @@ private suspend fun PlayerScreenRuntime.awaitTorrentBufferForAutomaticSync(still
  * Shows the sync outcome in the player's own HUD pill. The Compose gesture pill sits under the
  * native mpv/HTML surface during playback, so a plain gesture message is never seen there.
  */
-private fun PlayerScreenRuntime.showAutomaticSyncMessage(value: String) {
+private fun PlayerScreenRuntime.showAutomaticSyncMessage(value: String) = showSubtitleMessage(value)
+
+/** fork:hadi - the HUD pill above, for other automatic subtitle choices too. */
+internal fun PlayerScreenRuntime.showSubtitleMessage(value: String) {
     val controller = playerController
     if (controller != null) {
         controller.showTransientMessage(localizedString(Res.string.subtitle_sync_subtitle_sync), value)

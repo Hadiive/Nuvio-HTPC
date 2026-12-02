@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- **Hadi: Netflix Theme** - Settings → Appearance has a Netflix theme: near-black background with the streaming-service red. Not yet tried.
+- **Hadi: Best Subtitle First** - when several addon subtitles exist in your language, the automatic pick no longer takes the first one listed: each is downloaded and scored on whether it covers the whole video, reads cleanly (no garbled Arabic), has well-formed timing, how many credit/advert lines it carries and whether its release name matches the stream, and the best one loads (automatic sync then still runs on it). Not yet tried.
+
 ### Fixed
 
 - **Latin American Spanish Audio** - with Latin American Spanish (or Brazilian Portuguese) as the preferred audio language, a release carrying both Spanish dubs no longer starts in European Spanish when its tracks are tagged only "Spanish" and just the track name says which is which, and a Latin American track picked by hand is kept when you come back to the episode. Not yet tried.

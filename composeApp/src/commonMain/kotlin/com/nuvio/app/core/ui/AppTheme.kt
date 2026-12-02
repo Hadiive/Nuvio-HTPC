@@ -5,6 +5,7 @@ import nuvio.composeapp.generated.resources.theme_amber
 import nuvio.composeapp.generated.resources.theme_crimson
 import nuvio.composeapp.generated.resources.theme_custom
 import nuvio.composeapp.generated.resources.theme_emerald
+import nuvio.composeapp.generated.resources.theme_netflix
 import nuvio.composeapp.generated.resources.theme_ocean
 import nuvio.composeapp.generated.resources.theme_rose
 import nuvio.composeapp.generated.resources.theme_violet
@@ -19,6 +20,8 @@ enum class AppTheme {
     AMBER,
     ROSE,
     WHITE,
+    // fork:hadi - near-black background with the streaming-service red, for the Netflix-like look.
+    NETFLIX,
     CUSTOM,
 }
 
@@ -31,5 +34,6 @@ val AppTheme.labelRes: StringResource
         AppTheme.AMBER -> Res.string.theme_amber
         AppTheme.ROSE -> Res.string.theme_rose
         AppTheme.WHITE -> Res.string.theme_white
+        AppTheme.NETFLIX -> Res.string.theme_netflix
         AppTheme.CUSTOM -> Res.string.theme_custom
     }

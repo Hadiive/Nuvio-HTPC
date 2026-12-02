@@ -425,12 +425,8 @@ internal fun PlayerScreenRuntime.applyPreferredAddonSubtitleIfReady() {
         isRejected = { subtitle -> playerSettingsUiState.rejectsAddonSubtitle(subtitle) },
         trackKind = playerSettingsUiState.preferredSubtitleTrackKind,
     )
-    if (addon != null) {
-        selectedAddonSubtitleId = addon.id.ifBlank { addon.url }
-        selectedSubtitleIndex = -1
-        useCustomSubtitles = true
-        loadAddonSubtitle(addon, allowBetterMatch = true)
-    }
+    // fork:hadi - picks the best of the language's subtitles by content (PlayerScreenRuntimeBestSubtitle.kt).
+    if (addon != null) selectAutomaticAddonSubtitle(addon)
     preferredSubtitleSelectionApplied = true
 }
 

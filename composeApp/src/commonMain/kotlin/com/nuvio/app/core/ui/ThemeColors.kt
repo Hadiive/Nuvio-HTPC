@@ -71,6 +71,18 @@ object ThemeColors {
         backgroundCard = Color(0xFF241A1A),
     )
 
+    // fork:hadi
+    val Netflix = ThemeColorPalette(
+        secondary = Color(0xFFE50914),
+        secondaryVariant = Color(0xFFB20710),
+        nativeAccentHex = "#E50914",
+        focusRing = Color(0xFFFFFFFF),
+        focusBackground = Color(0xFF2B2B2B),
+        background = Color(0xFF141414),
+        backgroundElevated = Color(0xFF1C1C1C),
+        backgroundCard = Color(0xFF232323),
+    )
+
     val Ocean = ThemeColorPalette(
         secondary = Color(0xFF1E88E5),
         secondaryVariant = Color(0xFF1565C0),
@@ -185,6 +197,7 @@ object ThemeColors {
         AppTheme.AMBER -> Amber
         AppTheme.ROSE -> Rose
         AppTheme.WHITE -> White
+        AppTheme.NETFLIX -> Netflix
         AppTheme.CUSTOM -> Custom
     }
 }
